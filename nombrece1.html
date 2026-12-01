@@ -797,7 +797,7 @@ canvas.miroir{position:absolute;left:0;top:0;pointer-events:none;display:none}
       <button class="outil" id="anTableau" aria-pressed="true">Tableau</button>
       <button class="outil" id="anCasser" aria-pressed="false">Casser</button>
       <button class="outil" id="anGrouper">Grouper par 10</button>
-      <button class="outil" id="anRanger">Ranger</button>
+      <button class="outil" id="anRanger">Organiser / ranger</button>
       <button class="outil" id="anEffacer">Tout effacer</button>
     </span>
     <span id="anOutils2" hidden>
@@ -3875,7 +3875,7 @@ function anParle(t,c){ anMsg(t,c); dire(t); }
 function anPlacerColonne(lot,col,reg,s){
   const cx=(col.x0+col.x1)/2, k=col.k;
   if(AN.mode==='cubes'){
-    if(k==='u'){ const d=17*s; lot.forEach((it,i)=>Object.assign(it,posDe(i,lot.length,{x1:cx-1.55*d,x2:cx+1.55*d,y0:reg.y0+d*1.6,dy:d*3.1,d}))); }
+    if(k==='u'){ const d=25*s; lot.forEach((it,i)=>Object.assign(it,posDe(i,lot.length,{x1:cx-1.6*d,x2:cx+1.6*d,y0:reg.y0+d*1.5,dy:d*3.5,d}))); }
     else if(k==='d'){ const h=140*s, sp=14*s+8, n=lot.length;
       lot.forEach((it,i)=>{ const r=Math.floor(i/10), j=i%10, nr=Math.min(10,n-r*10), w=nr*sp+(nr>5?10:0);
         it.x=cx-w/2+sp/2+j*sp+(j>=5?10:0); it.y=reg.y0+h/2+14+r*(h+16); }); }
@@ -3940,7 +3940,7 @@ function anMontrerTout(ms){
   const s=anEchelle();
   AN.items.forEach(it=>{ if(!it.g) anNouveauG(it); bougerVers(it.g,it.x,it.y,0,s,ms||0); });
 }
-function anMaj(ms){ if(AN.tableau||AN.range||AN.nb===2) anRanger(); anMontrerTout(ms); anInfo(); }
+function anMaj(ms){ if(AN.range||AN.nb===2) anRanger(); anMontrerTout(ms); anInfo(); }
 function anInfo(){
   const r=$('#anRes');
   if(AN.nb===1){ const n=anTotal(); r.innerHTML=AN.items.length?`<b>${anFmt(n)}${AN.mode==='monnaie'?' €':''}</b> <span>${lettresN(n)}${AN.mode==='monnaie'?' euros':''}</span>`:''; }
@@ -3988,7 +3988,7 @@ async function anCasserItem(it,att){
   await Promise.all([anOpacite(it.g,0,800/AN.vit),...neufs.map(n=>anOpacite(n.g,1,800/AN.vit))]);
   it.g.remove(); AN.items.splice(AN.items.indexOf(it),1); AN.items.push(...neufs);
   await att(300);
-  if(!(AN.tableau||AN.range||AN.nb===2)){ neufs.forEach((n,j)=>{ n.x=Math.max(40,Math.min(1060,it.x+((j%5)-2)*34*s+(bk==='d'?(j%5-2)*10:0))); n.y=Math.max(90,Math.min(590,it.y+(Math.floor(j/5)-.5)*(bk==='d'?150:bk==='c'?160:40)*s)); }); anMontrerTout(1000/AN.vit); anInfo(); }
+  if(!(AN.range||AN.nb===2)){ neufs.forEach((n,j)=>{ n.x=Math.max(40,Math.min(1060,it.x+((j%5)-2)*34*s+(bk==='d'?(j%5-2)*10:0))); n.y=Math.max(90,Math.min(590,it.y+(Math.floor(j/5)-.5)*(bk==='d'?150:bk==='c'?160:40)*s)); }); anMontrerTout(1000/AN.vit); anInfo(); }
   else anMaj(1100/AN.vit);
   await att(1200);
   return true;
@@ -4007,7 +4007,7 @@ async function anGrouper(){
       let fait=false;
       for(const k of ['u','d','c']){
         while(true){ const lot=AN.items.filter(i=>anRang(i)===k); if(lot.length<10) break;
-          if(!AN.tableau&&!AN.range){ AN.range=true; anMaj(900/AN.vit); await att(1000); }
+          if(!AN.range){ AN.range=true; anMaj(900/AN.vit); await att(1000); }
           await anGrouper10(AN.items.filter(i=>anRang(i)===k).slice(0,10),att); fait=true; }
       }
       if(!fait) anParle('Il n’y a rien à grouper : aucun paquet de 10 pareils.','info');
@@ -4106,7 +4106,7 @@ function anPoser(){
     if(n===null||n<1||n>max){ anMsg(`Écris un nombre de 1 à ${anFmt(max)}.`,'mal'); return; }
     AN.N=n; AN.items=anItemsPour(n,null); AN.range=AN.tableau;
     anFond(); if(!AN.tableau) anVrac(); anMaj(0);
-    anMsg(AN.tableau?'Touche « Casser », « Grouper par 10 » ou enlève le tableau.':'Les objets sont en vrac : touche « Ranger » pour les ranger.','info');
+    anMsg(AN.tableau?'Touche « Casser », « Grouper par 10 » ou enlève le tableau.':'Les objets sont en vrac : touche « Organiser / ranger » pour les mettre en ordre.','info');
   } else {
     const A=anLireN('#anA'), B=anLireN('#anB');
     if(A===null||B===null) return anMsg('Écris le nombre du haut et le nombre du bas.','mal');
@@ -4157,11 +4157,16 @@ function anAjouter(spec,pos){
   const cols0=anCols().length;
   AN.items.push(it);
   if(anCols().length!==cols0){ anFond(); }
-  if(AN.tableau||AN.range){ anMaj(500); return; }
+  AN.range=false;
   const s=anEchelle();
-  if(pos){ it.x=Math.max(30,Math.min(1070,pos.x)); it.y=Math.max(80,Math.min(600,pos.y)); }
-  else{ it.x=80+Math.random()*940; it.y=110+Math.random()*460; }
+  const hw=(AN.mode==='cubes'?{u:10,d:10,c:78,m:100}[r]:(anVal(it)>=5?60:32))*s, hh=(AN.mode==='cubes'?{u:10,d:72,c:78,m:100}[r]:32)*s;
+  const X0=10+hw, X1=1090-hw, Y0=62+hh, Y1=612-hh;
+  if(pos){ it.x=Math.max(X0,Math.min(X1,pos.x)); it.y=Math.max(Y0,Math.min(Y1,pos.y)); }
+  else{ let best=null; for(let t=0;t<30;t++){ const x=X0+Math.random()*(X1-X0), y=Y0+Math.random()*(Y1-Y0);
+      const d=AN.items.filter(i=>i!==it&&i.x!=null).reduce((m,i)=>Math.min(m,Math.hypot(i.x-x,i.y-y)),1e9);
+      if(!best||d>best[2]) best=[x,y,d]; } it.x=best[0]; it.y=best[1]; }
   anNouveauG(it); bougerVers(it.g,it.x,it.y,0,s,0); anInfo();
+  anMsg('Touche « Organiser / ranger » pour mettre en ordre.','info');
 }
 function anMajOutils(){
   const un=AN.nb===1;
@@ -4183,7 +4188,7 @@ $('#anNbOng').addEventListener('click',e=>{ const b=e.target.closest('[data-n]')
 $('#anOpOng').addEventListener('click',e=>{ const b=e.target.closest('[data-o]'); if(!b) return; AN.op=b.dataset.o; anVider(anConsigne()); });
 $('#anForm').addEventListener('submit',e=>{ e.preventDefault(); if(document.activeElement) document.activeElement.blur(); anPoser(); });
 $('#anHasard').addEventListener('click',anHasard);
-$('#anTableau').addEventListener('click',()=>{ if(AN.busy) return; AN.tableau=!AN.tableau; if(AN.tableau) AN.range=true; anMajOutils(); anFond(); if(!AN.tableau&&!AN.range) anVrac(); anMaj(0); });
+$('#anTableau').addEventListener('click',()=>{ if(AN.busy) return; AN.tableau=!AN.tableau; anMajOutils(); anFond(); anMaj(0); });
 $('#anCasser').addEventListener('click',()=>{ if(AN.busy) return; AN.casser=!AN.casser; anMajOutils(); anMsg(AN.casser?(AN.mode==='cubes'?'Touche une dizaine, une centaine ou un millier pour le casser en 10.':'Touche un billet ou une pièce pour le casser en plus petits.'):'',AN.casser?'info':''); });
 $('#anGrouper').addEventListener('click',anGrouper);
 $('#anEffacer').addEventListener('click',()=>{ if(AN.nb===1) anVider('Le plateau est vide : glisse des '+(AN.mode==='cubes'?'cubes':'pièces et des billets')+', ou écris un nombre.'); });
