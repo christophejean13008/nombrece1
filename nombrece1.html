@@ -465,6 +465,35 @@ canvas.miroir{position:absolute;left:0;top:0;pointer-events:none;display:none}
 .clr-ligne{fill:transparent;stroke:none}
 .clr-ligne.actif{fill:#FDE3D2;stroke:#E8590C;stroke-width:3}
 
+
+/* ===== Atelier Barofile ===== */
+.barofile-btn{border-color:#7B4FC9;border-style:dashed}
+#barofile.actif{display:flex;flex-direction:column;max-width:none;overflow:hidden;padding:6px 10px;
+  height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+#barofile .rond{width:40px;height:40px;font-size:1.1rem;flex:none}
+#barofile .outil{min-height:clamp(34px,5vh,46px);padding:2px 10px;font-size:clamp(.8rem,1.8vh,.95rem)}
+.bf-haut{flex:none;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.bf-titre{margin:0 4px;font-size:clamp(1.05rem,2.8vh,1.45rem);color:#7B4FC9;white-space:nowrap}
+.bf-onglets{flex-wrap:wrap;border-color:#7B4FC9}
+.bf-onglets .onglet{min-height:clamp(32px,4.6vh,44px);padding:2px 10px;font-size:clamp(.76rem,1.75vh,.95rem);color:#7B4FC9}
+.bf-onglets .onglet.actif{background:#7B4FC9;color:#fff}
+.bf-consigne{flex:none;text-align:center;font-weight:700;font-size:clamp(1rem,3vh,1.6rem);margin:4px 0 0;min-height:1.3em}
+.bf-consigne small{display:block;font-weight:400;color:var(--doux);font-size:.7em}
+.bf-plateau{flex:1;min-height:0;position:relative}
+.bf-plateau svg{position:absolute;inset:0;width:100%;height:100%}
+.bf-phrase{flex:none;text-align:center;min-height:2.2em;line-height:1.15;margin:2px 0 4px}
+.bf-calc{font-size:clamp(1.5rem,5.6vh,3rem);font-weight:700}
+.bf-dire{font-size:clamp(.95rem,2.8vh,1.45rem);color:#7B4FC9;font-weight:700}
+.bf-bas{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;border-top:2px solid var(--trait);padding-top:6px}
+.bf-bas label.bf-n{display:flex;align-items:center;gap:4px;font-weight:700;color:var(--doux);font-size:.95rem}
+#bfA,#bfB{width:4.2em;font-size:1.15rem;font-weight:700;min-height:clamp(34px,5vh,46px);padding:2px 8px;text-align:center}
+.bf-go{border-color:#7B4FC9!important;background:#7B4FC9!important;color:#fff!important}
+.bf-go:disabled{opacity:.4}
+.bf-lab{font-size:26px;font-weight:700;fill:var(--doux);text-anchor:end}
+.bf-num{font-weight:800;text-anchor:middle}
+.miroir-actif #bfSvg{opacity:0}
+
 @media (prefers-reduced-motion: reduce){
   .obj,.table-rangement{transition:none}
   .secoue{animation:none}
@@ -502,6 +531,7 @@ canvas.miroir{position:absolute;left:0;top:0;pointer-events:none;display:none}
     <section class="choix">
       <button class="grand principal" data-mode="rituel">Rituel du jour<small id="descRituel">les activités choisies, en alternance</small></button>
       <div id="boutonsActs" class="choix"></div>
+      <button class="grand barofile-btn" id="btnBarofile">Atelier Barofile<small>l'enseignant donne le 1er nombre (et le 2e) ; on regarde avec les barres : le nombre, comparer, en tout, gagner, perdre, décomposer, compléter, moitié et double, partager</small></button>
       <button class="grand calcul-btn" id="btnCalcul">Calculer en ligne<small>l'enseignant écrit un calcul, les élèves cherchent sur l'ardoise, puis on regarde comment faire : bande numérique, boîtes, doigts ou chiffres</small></button>
       <button class="grand calcul-btn" id="btnTableau">Se déplacer sur le tableau des nombres<small>le tableau de 0 à 100 avec ses pions : feu vert, feu rouge et flèche +1 / −1 ; on regarde la flèche faire le calcul</small></button>
       <button class="grand atelier-btn" id="btnAtelier">Atelier libre des nombres<small>placer librement cubes (unité, dizaine, centaine, millier) ou monnaie, écrire la quantité, transformer chiffres, lettres, cubes et monnaie</small></button>
@@ -643,6 +673,32 @@ canvas.miroir{position:absolute;left:0;top:0;pointer-events:none;display:none}
     <button class="outil cl-go" data-cljouer="chiffres" disabled>Chiffres</button>
     <div class="cl-strats" id="clStrats" role="group" aria-label="Méthode de calcul"></div>
     <button class="outil" id="clReponse" disabled>Réponse</button>
+  </div>
+</main>
+
+
+<!-- ATELIER BAROFILE -->
+<main id="barofile" class="ecran">
+  <div class="bf-haut">
+    <button class="rond" id="bfMaison" aria-label="Retour à l'accueil" title="Accueil">⌂</button>
+    <h2 class="bf-titre">Atelier Barofile</h2>
+    <div class="onglets bf-onglets" role="group" aria-label="Activité" id="bfOnglets"></div>
+  </div>
+  <div class="bf-consigne" id="bfConsigne" aria-live="polite"></div>
+  <div class="bf-plateau"><svg id="bfSvg" viewBox="0 0 1200 540" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Les barres"></svg></div>
+  <div class="bf-phrase" id="bfPhrase" aria-live="polite"></div>
+  <div class="bf-bas">
+    <form id="bfForm" class="cl-saisie" autocomplete="off">
+      <label class="bf-n" for="bfA">1<sup>er</sup> nombre <input type="text" id="bfA" inputmode="numeric" maxlength="3"></label>
+      <label class="bf-n" id="bfLabB">2<sup>e</sup> nombre <input type="text" id="bfB" inputmode="numeric" maxlength="3"></label>
+      <button type="submit" class="outil ok-btn">Afficher</button>
+      <button type="button" class="outil" id="bfHasard">Au hasard</button>
+    </form>
+    <span class="cl-sep"></span>
+    <button class="outil bf-go" id="bfMontrer" disabled>Montrer la correction</button>
+    <button class="outil" id="bfRejouer" disabled>↺ Recommencer</button>
+    <label class="cl-pas"><input type="checkbox" id="bfEvide"> Barres évidées</label>
+    <label class="cl-vitesse">Lent <input type="range" id="bfVitesse" min="0.4" max="2.2" step="0.1" value="1"> Rapide</label>
   </div>
 </main>
 
@@ -815,7 +871,7 @@ $('#chkMiroir').addEventListener('change',e=>{ data.reglages.miroir=e.target.che
 $('#chkAuto').addEventListener('change',e=>{ data.reglages.auto=e.target.checked; sauver(); });
 document.querySelector('[data-mode="rituel"]').addEventListener('click',()=>demarrer('rituel'));
 
-function montrer(id){ document.querySelectorAll('.ecran').forEach(s=>s.classList.toggle('actif',s.id===id)); window.scrollTo(0,0); document.body.classList.toggle('fige',id==='jeu'||id==='atelier'||id==='calcul'||id==='tableau'); ajusterPlateaux(); }
+function montrer(id){ document.querySelectorAll('.ecran').forEach(s=>s.classList.toggle('actif',s.id===id)); window.scrollTo(0,0); document.body.classList.toggle('fige',id==='jeu'||id==='atelier'||id==='calcul'||id==='tableau'||id==='barofile'); ajusterPlateaux(); }
 /* Taille du plateau calculée en pixels (au lieu d'un SVG étiré en %), plus sûr pour les navigateurs de TBI */
 function ajusterPlateaux(){
   [['#plateau','#svg'],['#atelier .plateau','#asvg']].forEach(([pc,sc])=>{
@@ -3634,6 +3690,330 @@ $('#tnCodeJouer').addEventListener('click',async()=>{
 $('#tnMaison').addEventListener('click',()=>{ tArreter(); if('speechSynthesis' in window) speechSynthesis.cancel(); majAccueil(); montrer('accueil'); });
 $('#btnTableau').addEventListener('click',()=>{ montrer('tableau'); if(!tsvg.childNodes.length){ dessinerTableau(); tnMode('calcul'); } requestAnimationFrame(()=>appliquerMiroir()); });
 creerMiroir(tsvg); appliquerMiroir();
+
+/* ===================== ATELIER BAROFILE ===================== */
+/* Démarche Barofile (R. Santacru) : on voit le nombre avec une barre,
+   puis on raisonne avec les barres (le tout / les parties, l'écart…).
+   Code couleur maison : traits rouges toutes les dizaines. */
+const bfSvg=$('#bfSvg');
+const BF={act:'nombre',A:null,B:null,tok:0,vit:1,evide:false,pret:false};
+const BFSTOP={bf:1};
+const BFC={a:'#2F63D6',b:'#1F8A52',t:'#7B4FC9',e:'#E8590C',p:'#8C95A8',d:'#C8362B'};
+const BF_ACTS={
+  nombre:{nom:'Le nombre',deux:false},
+  comparer:{nom:'Comparer',deux:true,h:'Blanche-Neige et Prof'},
+  tout:{nom:'En tout',deux:true,h:'les animaux du zoo'},
+  gagne:{nom:'Gagner',deux:true,h:'le Petit Chaperon rouge'},
+  perdu:{nom:'Perdre',deux:true,h:'le Petit Chaperon rouge'},
+  decomposer:{nom:'Décomposer',deux:false},
+  completer:{nom:'Compléter',deux:false},
+  moitie:{nom:'Moitié, double',deux:false},
+  partager:{nom:'Partager',deux:true,h:'les pirates'}
+};
+const BF_ORDRE=Object.keys(BF_ACTS);
+const bfMot=n=>n<1000?lettres3(n):String(n);
+const bfMaj=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function bfCible(A){ return A<10?10:(Math.floor(A/10)+1)*10; }
+
+/* ----- vérification des nombres ----- */
+function bfVerifier(act,A,B){
+  if(!Number.isInteger(A)) return 'Écris le 1er nombre.';
+  if(BF_ACTS[act].deux&&!Number.isInteger(B)) return 'Écris aussi le 2e nombre.';
+  if(A<0||A>100||(BF_ACTS[act].deux&&(B<0||B>100))) return 'Les nombres vont de 0 à 100.';
+  switch(act){
+    case 'nombre': case 'decomposer': case 'moitie': if(A<1) return 'Choisis un nombre plus grand que 0.'; if(act==='decomposer'&&A<2) return 'Pour décomposer, il faut au moins 2.'; break;
+    case 'comparer': if(A<1||B<1) return 'Choisis deux nombres plus grands que 0.'; break;
+    case 'tout': case 'gagne': if(A+B>100) return 'Le total doit rester jusqu’à 100.'; if(A<1||B<1) return 'Choisis deux nombres plus grands que 0.'; break;
+    case 'perdu': if(B>A) return 'On ne peut pas perdre plus qu’on a au début.'; if(A<1||B<1) return 'Choisis deux nombres plus grands que 0.'; break;
+    case 'completer': if(A>99) return 'Choisis un nombre jusqu’à 99.'; break;
+    case 'partager': if(B<2||B>10) return 'Le 2e nombre (le nombre de parts) va de 2 à 10.'; if(A<1) return 'Choisis un nombre à partager.'; break;
+  }
+  return '';
+}
+
+/* ----- dessin ----- */
+function bfTaille(maxLen){
+  const u=Math.max(8,Math.min(56,Math.floor(960/Math.max(1,maxLen))));
+  return {u,h:Math.max(34,Math.min(62,u))};
+}
+const BFX0=205;
+function bfTexte(g,x,y,t,o){ const e=el('text',Object.assign({x,y,'class':'bf-num','font-size':30,fill:'#1D2B4F'},o||{}),g); e.textContent=t; return e; }
+function bfLigneLab(g,y,h,t){ const e=el('text',{x:BFX0-18,y:y+h/2+9,'class':'bf-lab'},g); e.textContent=t; return e; }
+/* une barre : n cubes (ou une barre évidée), révélée petit à petit */
+function bfBarre(g,o){
+  const {x,y,n,u,h}=o, c=o.c||BFC.a, grp=el('g',{},g), cells=[];
+  let rect=null;
+  if(o.pointille){
+    el('rect',{x,y,width:Math.max(n*u,4),height:h,rx:6,fill:'none',stroke:BFC.e,'stroke-width':3,'stroke-dasharray':'9 6'},grp);
+  }else if(BF.evide){
+    rect=el('rect',{x,y,width:0,height:h,rx:6,fill:c,'fill-opacity':o.gris?.35:.2,stroke:c,'stroke-width':4},grp);
+  }else{
+    for(let i=0;i<n;i++){
+      const cg=el('g',{opacity:0},grp);
+      el('rect',{x:x+i*u,y,width:u,height:h,fill:c,'fill-opacity':o.gris?.45:1,stroke:'#FFFFFF','stroke-width':u>14?2:1},cg);
+      if(o.gris){ el('path',{d:`M${x+i*u+3} ${y+3}L${x+(i+1)*u-3} ${y+h-3}M${x+(i+1)*u-3} ${y+3}L${x+i*u+3} ${y+h-3}`,stroke:'#5B6785','stroke-width':2},cg); }
+      if((i+1)%10===0&&i+1<n){ el('line',{x1:x+(i+1)*u,y1:y-4,x2:x+(i+1)*u,y2:y+h+4,stroke:BFC.d,'stroke-width':4},cg); }
+      cells.push(cg);
+    }
+  }
+  const lab=bfTexte(grp,x+n*u/2,o.labDedans?y+h/2+11:y-12,'',{fill:o.labCouleur||c,'font-size':o.labTaille||32});
+  const b={grp,cells,lab,x,y,n,u,h,vus:0,
+    voir(k){ b.vus=k; if(rect) rect.setAttribute('width',Math.max(0,k*u)); else cells.forEach((cg,i)=>cg.setAttribute('opacity',i<k?1:0)); },
+    texte(t,q){ lab.textContent=t; lab.setAttribute('fill',q?BFC.e:(o.labCouleur||c)); },
+    fin(){ return x+n*u; }
+  };
+  if(o.plein) b.voir(n);
+  return b;
+}
+/* accolade sous un morceau de barre */
+function bfAccolade(g,x1,x2,y,t,c){
+  el('path',{d:`M${x1+2} ${y}v10H${x2-2}v-10`,fill:'none',stroke:c,'stroke-width':3},g);
+  bfTexte(g,(x1+x2)/2,y+40,t,{fill:c,'font-size':28});
+}
+
+/* ----- texte sous les barres ----- */
+function bfPhrase(calc,dit){
+  $('#bfPhrase').innerHTML=(calc?`<div class="bf-calc">${calc}</div>`:'')+(dit?`<div class="bf-dire">« ${dit} »</div>`:'');
+  if(dit) dire(dit);
+}
+function bfConsigne(t,petit){ $('#bfConsigne').innerHTML=t+(petit?`<small>${petit}</small>`:''); }
+
+/* ----- les scènes : énoncé puis correction ----- */
+function bfScene(){
+  const act=BF.act, A=BF.A, B=BF.B;
+  while(bfSvg.firstChild) bfSvg.removeChild(bfSvg.firstChild);
+  const g=el('g',{},bfSvg), S={g};
+  const hist=BF_ACTS[act].h?`C'est comme ${BF_ACTS[act].h}.`:'';
+  switch(act){
+    case 'nombre':{
+      const {u,h}=bfTaille(A); Object.assign(S,{u,h});
+      bfTexte(g,600,150,String(A),{'font-size':110,fill:'#1D2B4F'});
+      S.bar=bfBarre(g,{x:BFX0,y:260,n:A,u,h,c:BFC.a});
+      bfConsigne(`Montre ${A} avec les barres.`,'Combien de cubes ? Combien de dizaines ?');
+      break;}
+    case 'comparer':{
+      const G=Math.max(A,B),P=Math.min(A,B),{u,h}=bfTaille(G); Object.assign(S,{u,h,G,P});
+      S.bA=bfBarre(g,{x:BFX0,y:150,n:A,u,h,c:BFC.a,plein:true}); S.bA.texte(String(A)); bfLigneLab(g,150,h,'1er');
+      S.bB=bfBarre(g,{x:BFX0,y:320,n:B,u,h,c:BFC.b,plein:true}); S.bB.texte(String(B)); bfLigneLab(g,320,h,'2e');
+      if(G>P){
+        const yE=A<B?150:320;
+        S.ecartPt=bfBarre(g,{x:BFX0+P*u,y:yE,n:G-P,u,h,pointille:true}); S.ecartPt.texte('?',true);
+        S.ecart=bfBarre(g,{x:BFX0+P*u,y:yE,n:G-P,u,h,c:BFC.e});
+      }
+      bfConsigne(`Compare ${A} et ${B} : de combien de plus ? de combien de moins ?`,hist);
+      break;}
+    case 'tout': case 'gagne':{
+      const T=A+B,{u,h}=bfTaille(T); Object.assign(S,{u,h,T});
+      const gagne=act==='gagne';
+      S.tPt=bfBarre(g,{x:BFX0,y:140,n:T,u,h,pointille:true,c:BFC.t}); S.tPt.texte('?',true);
+      S.tA=bfBarre(g,{x:BFX0,y:140,n:A,u,h,c:BFC.t});
+      S.tB=bfBarre(g,{x:BFX0+A*u,y:140,n:B,u,h,c:BFC.t});
+      bfLigneLab(g,140,h,gagne?'fin':'en tout');
+      S.bA=bfBarre(g,{x:BFX0,y:320,n:A,u,h,c:BFC.a,plein:true}); S.bA.texte(String(A));
+      S.bB=bfBarre(g,{x:BFX0+A*u,y:320,n:B,u,h,c:BFC.b,plein:true}); S.bB.texte(String(B));
+      bfLigneLab(g,320,h,gagne?'':'parties');
+      if(gagne){ bfTexte(g,BFX0+A*u/2,320+h+38,'début',{fill:BFC.a,'font-size':26}); bfTexte(g,BFX0+A*u+B*u/2,320+h+38,'gagné',{fill:BFC.b,'font-size':26}); }
+      bfConsigne(gagne?`Au début il y a ${A}. On gagne ${B}. Combien à la fin ?`:`Une partie, c'est ${A}. L'autre partie, c'est ${B}. Combien en tout ?`,hist);
+      break;}
+    case 'perdu':{
+      const F=A-B,{u,h}=bfTaille(A); Object.assign(S,{u,h,F});
+      S.bA=bfBarre(g,{x:BFX0,y:140,n:A,u,h,c:BFC.a,plein:true}); S.bA.texte(String(A)); bfLigneLab(g,140,h,'début');
+      S.perte=bfBarre(g,{x:BFX0+F*u,y:140,n:B,u,h,c:BFC.p,gris:true});
+      S.fPt=bfBarre(g,{x:BFX0,y:330,n:F,u,h,pointille:true}); S.fPt.texte(F?'?':'',true);
+      S.f=bfBarre(g,{x:BFX0,y:330,n:F,u,h,c:BFC.a});
+      S.p=bfBarre(g,{x:BFX0+F*u,y:330,n:B,u,h,c:BFC.p,gris:true,plein:true}); S.p.texte(String(B),false);
+      bfTexte(g,BFX0+F*u/2,330+h+38,F?'fin':'',{fill:BFC.a,'font-size':26}); bfTexte(g,BFX0+F*u+B*u/2,330+h+38,'perdu',{fill:'#5B6785','font-size':26});
+      bfConsigne(`Au début il y a ${A}. On perd ${B}. Combien à la fin ?`,hist);
+      break;}
+    case 'decomposer':{
+      const {u}=bfTaille(A);
+      let rows=[];
+      if(A<=10){ for(let k=A-1;k>=Math.ceil(A/2);k--) rows.push([k,A-k]); }
+      else{ const d=Math.floor(A/10)*10,un=A%10; if(un) rows.push([d,un]); if(A>10&&A-10!==d) rows.push([10,A-10]); if(A%10!==5&&A>5) rows.push([A-5,5]); rows.push([A-1,1]); }
+      rows=rows.filter((r,i,a)=>a.findIndex(q=>q[0]===r[0]&&q[1]===r[1])===i).slice(0,5);
+      const gap=Math.min(86,Math.floor(380/rows.length)), h=Math.max(28,Math.min(56,u,gap-22));
+      Object.assign(S,{u,h,rows});
+      S.top=bfBarre(g,{x:BFX0,y:70,n:A,u,h:Math.max(h,40),c:BFC.t,plein:true}); S.top.texte(String(A)); bfLigneLab(g,70,Math.max(h,40),'le tout');
+      S.lignes=rows.map((r,i)=>{ const y=70+Math.max(h,40)+28+i*gap;
+        const p1=bfBarre(g,{x:BFX0,y,n:r[0],u,h,c:BFC.a,labDedans:r[0]*u>=34,labCouleur:r[0]*u>=34?'#FFFFFF':BFC.a,labTaille:Math.min(30,h*.7)});
+        const p2=bfBarre(g,{x:BFX0+r[0]*u,y,n:r[1],u,h,c:BFC.b,labDedans:r[1]*u>=34,labCouleur:r[1]*u>=34?'#FFFFFF':BFC.b,labTaille:Math.min(30,h*.7)});
+        return [p1,p2]; });
+      bfConsigne(`Décompose ${A} avec deux barres.`,'Quelles barres, mises bout à bout, font la barre du tout ?');
+      break;}
+    case 'completer':{
+      const T=bfCible(A),k=T-A,{u,h}=bfTaille(T); Object.assign(S,{u,h,T,k});
+      S.top=bfBarre(g,{x:BFX0,y:140,n:T,u,h,c:BFC.t,plein:true}); S.top.texte(String(T)); bfLigneLab(g,140,h,'');
+      S.bA=bfBarre(g,{x:BFX0,y:320,n:A,u,h,c:BFC.a,plein:true}); S.bA.texte(A?String(A):'');
+      S.mPt=bfBarre(g,{x:BFX0+A*u,y:320,n:k,u,h,pointille:true}); S.mPt.texte('?',true);
+      S.m=bfBarre(g,{x:BFX0+A*u,y:320,n:k,u,h,c:BFC.e});
+      bfConsigne(`Combien manque-t-il à ${A} pour aller à ${T} ?`,T===10?'Les compléments à 10 : sous la barre de 10, deux barres qui la remplissent.':'Pour aller à la dizaine suivante.');
+      break;}
+    case 'moitie':{
+      const m=Math.floor(A/2),{u,h}=bfTaille(A); Object.assign(S,{u,h,m});
+      S.top=bfBarre(g,{x:BFX0,y:140,n:A,u,h,c:BFC.t,plein:true}); S.top.texte(String(A)); bfLigneLab(g,140,h,'');
+      S.m1=bfBarre(g,{x:BFX0,y:320,n:m,u,h,c:BFC.a}); S.m2=bfBarre(g,{x:BFX0+m*u,y:320,n:m,u,h,c:BFC.b});
+      if(A%2) S.r=bfBarre(g,{x:BFX0+2*m*u,y:320,n:1,u,h,c:BFC.e});
+      bfConsigne(`Peut-on couvrir la barre de ${A} avec deux barres pareilles ?`,'La moitié, le double, pair ou impair.');
+      break;}
+    case 'partager':{
+      const q=Math.floor(A/B),r=A%B,{u,h}=bfTaille(A); Object.assign(S,{u,h,q,r});
+      S.top=bfBarre(g,{x:BFX0,y:120,n:A,u,h,c:BFC.t,plein:true}); S.top.texte(String(A)); bfLigneLab(g,120,h,'en tout');
+      S.parts=[]; for(let i=0;i<B;i++) S.parts.push(bfBarre(g,{x:BFX0+i*q*u,y:310,n:q,u,h,c:i%2?BFC.b:BFC.a}));
+      S.reste=r?bfBarre(g,{x:BFX0+B*q*u,y:310,n:r,u,h,c:BFC.e}):null;
+      bfLigneLab(g,310,h,'chaque');
+      S.qTxt=bfTexte(g,600,310+h+60,'',{'font-size':30,fill:'#1D2B4F'});
+      bfConsigne(`On partage ${A} en ${B} parts égales. Combien pour chaque part ?`,hist);
+      break;}
+  }
+  return S;
+}
+
+async function bfCorrection(S,tok){
+  const att=async ms=>{ await attendre(ms/BF.vit); if(tok!==BF.tok) throw BFSTOP; };
+  const act=BF.act, A=BF.A, B=BF.B, g=S.g;
+  const pas=n=>Math.max(35,Math.min(420,2600/Math.max(1,n)));
+  async function monter(b,n,ms,compteur){ for(let k=1;k<=n;k++){ b.voir(k); if(compteur) compteur(k); await att(ms); } }
+  switch(act){
+    case 'nombre':{
+      const b=S.bar, t=b.lab;
+      await monter(b,A,pas(A),k=>{ t.setAttribute('x',b.x+k*S.u-S.u/2); t.textContent=String(k); });
+      t.setAttribute('x',b.x+A*S.u/2); b.texte(String(A)); await att(500);
+      const yA=b.y+S.h+12;
+      if(A>=6&&A<=10){ bfAccolade(g,b.x,b.x+5*S.u,yA,'5',BFC.a); if(A>5) bfAccolade(g,b.x+5*S.u,b.x+A*S.u,yA,String(A-5),BFC.e);
+        bfPhrase(`${A} = 5 + ${A-5}`,`${bfMaj(bfMot(A))}, c'est cinq et encore ${bfMot(A-5)}.`); }
+      else if(A<6){ bfPhrase(String(A),`Ça, c'est ${bfMot(A)}.`); }
+      else{ const d=Math.floor(A/10),un=A%10;
+        for(let i=0;i<d;i++){ bfAccolade(g,b.x+i*10*S.u,b.x+(i+1)*10*S.u,yA,'10',BFC.d); await att(300); }
+        if(un) bfAccolade(g,b.x+d*10*S.u,b.x+A*S.u,yA,String(un),BFC.a);
+        if(A<20) bfPhrase(`${A} = 10 + ${un}`,`${bfMaj(bfMot(A))}, c'est dix et encore ${bfMot(un)}.`);
+        else bfPhrase(`${A} = ${d*10} + ${un}`,`${bfMaj(bfMot(A))}, c'est ${bfMot(d)} dizaine${d>1?'s':''}${un?` et ${bfMot(un)} unité${un>1?'s':''}`:''}.`); }
+      break;}
+    case 'comparer':{
+      const {G,P}=S, d=G-P;
+      if(!d){ bfPhrase(`${A} = ${B}`,`Les deux barres sont aussi longues : ${bfMot(A)}, c'est autant que ${bfMot(B)}.`); break; }
+      const yTop=150, yBot=320+S.h;
+      el('line',{x1:BFX0+P*S.u,y1:yTop-30,x2:BFX0+P*S.u,y2:yBot+20,stroke:BFC.e,'stroke-width':3,'stroke-dasharray':'8 6'},g);
+      await att(500); S.ecartPt.texte('');
+      await monter(S.ecart,d,pas(d),k=>S.ecart.texte(String(k),true));
+      await att(300); S.ecart.texte(String(d),true);
+      const grand=A>B?'1er':'2e';
+      bfPhrase(`${G} − ${P} = ${d}  ·  ${P} + ${d} = ${G}`,`${bfMaj(bfMot(G))}, c'est ${bfMot(d)} de plus que ${bfMot(P)}. ${bfMaj(bfMot(P))}, c'est ${bfMot(d)} de moins que ${bfMot(G)}.`);
+      break;}
+    case 'tout': case 'gagne':{
+      S.tPt.texte('');
+      await monter(S.tA,A,pas(S.T),k=>S.tA.texte(String(k)));
+      S.tA.texte('');
+      await monter(S.tB,B,pas(S.T),k=>S.tB.texte(String(A+k)));
+      S.tB.texte(''); S.tPt.texte(String(S.T)); S.tPt.lab.setAttribute('fill',BFC.t);
+      await att(300);
+      if(act==='gagne') bfPhrase(`${A} + ${B} = ${S.T}`,`Au début ${bfMot(A)}, on gagne ${bfMot(B)}, à la fin ${bfMot(S.T)}. Si on gagne, le tout c'est la fin.`);
+      else bfPhrase(`${A} + ${B} = ${S.T}`,`Le tout, c'est ${bfMot(S.T)}. Une partie, c'est ${bfMot(A)}, l'autre partie, c'est ${bfMot(B)}.`);
+      break;}
+    case 'perdu':{
+      await monter(S.perte,B,pas(A),null); await att(400);
+      S.fPt.texte('');
+      await monter(S.f,S.F,pas(A),k=>S.f.texte(String(k)));
+      S.f.texte(S.F?String(S.F):''); if(!S.F) bfTexte(g,BFX0+40,330+S.h/2+10,'0',{fill:BFC.a,'font-size':34});
+      bfPhrase(`${A} − ${B} = ${S.F}`,`Au début ${bfMot(A)}, on perd ${bfMot(B)}, à la fin il reste ${bfMot(S.F)}. Si on perd, le tout c'est le début.`);
+      break;}
+    case 'decomposer':{
+      const calc=[];
+      for(let i=0;i<S.rows.length;i++){ const [a,b]=S.rows[i], [p1,p2]=S.lignes[i];
+        await monter(p1,a,pas(A)*.6,null); p1.texte(String(a)); await att(200);
+        await monter(p2,b,pas(A)*.6,null); p2.texte(String(b)); calc.push(`${a} + ${b}`);
+        bfPhrase(`${A} = ${calc.join(' = ')}`,''); await att(500); }
+      const mots=S.rows.map(([a,b],i)=>(i?'c’est aussi ':'c’est ')+bfMot(a)+' et '+bfMot(b));
+      bfPhrase(`${A} = ${calc.join(' = ')}`,`${bfMaj(bfMot(A))}, ${mots.join(', ')}.`);
+      break;}
+    case 'completer':{
+      S.mPt.texte('');
+      await monter(S.m,S.k,pas(S.k),k=>S.m.texte(String(k),true));
+      S.m.texte(String(S.k),true);
+      bfPhrase(`${A} + ${S.k} = ${S.T}`,`Il manque ${bfMot(S.k)} pour aller à ${bfMot(S.T)}. ${bfMaj(bfMot(A))} et ${bfMot(S.k)}, ça fait ${bfMot(S.T)}.`);
+      break;}
+    case 'moitie':{
+      const m=S.m;
+      for(let k=1;k<=m;k++){ S.m1.voir(k); await att(pas(A)*.8); S.m2.voir(k); await att(pas(A)*.8); }
+      S.m1.texte(String(m)); S.m2.texte(String(m));
+      if(A%2){ await att(300); S.r.voir(1); S.r.texte('1',true); }
+      await att(300);
+      if(A%2) bfPhrase(`${m} + ${m} + 1 = ${A}`,`${bfMaj(bfMot(A))} est impair : c'est ${bfMot(m)} et ${bfMot(m)}, et encore un cube tout seul.`);
+      else bfPhrase(`${m} + ${m} = ${A}`,`${bfMaj(bfMot(A))} est pair. La moitié de ${bfMot(A)}, c'est ${bfMot(m)}. Le double de ${bfMot(m)}, c'est ${bfMot(A)}.`);
+      break;}
+    case 'partager':{
+      const {q,r}=S;
+      if(!q){ bfPhrase(`${A} < ${B}`,`Il n'y a pas assez pour donner à chacune des ${bfMot(B)} parts.`); break; }
+      for(let k=1;k<=q;k++){ for(const p of S.parts){ p.voir(k); await att(pas(A)*.7); } }
+      S.parts.forEach(p=>p.texte(String(q)));
+      if(r){ await att(300); S.reste.voir(r); S.reste.texte(String(r),true); }
+      S.qTxt.textContent=r?`chaque part : ${q}, il reste ${r}`:`chaque part : ${q}`;
+      bfPhrase(r?`${B} × ${q} + ${r} = ${A}`:`${B} × ${q} = ${A}  ·  ${A} : ${B} = ${q}`,
+        r?`On partage ${bfMot(A)} en ${bfMot(B)} : chaque part, c'est ${bfMot(q)}, et il reste ${bfMot(r)}.`:`On partage ${bfMot(A)} en ${bfMot(B)} : chaque part, c'est ${bfMot(q)}.`);
+      break;}
+  }
+}
+
+/* ----- commandes ----- */
+let BFS=null;
+function bfArreter(){ BF.tok++; if('speechSynthesis' in window) speechSynthesis.cancel(); }
+function bfOnglets(){
+  $('#bfOnglets').innerHTML=BF_ORDRE.map(k=>`<button class="onglet${k===BF.act?' actif':''}" data-bf="${k}" aria-pressed="${k===BF.act}">${BF_ACTS[k].nom}</button>`).join('');
+  const deux=BF_ACTS[BF.act].deux;
+  $('#bfLabB').hidden=!deux;
+  $('#bfLabB').innerHTML=(BF.act==='partager'?'en combien de parts ':'2<sup>e</sup> nombre ')+'<input type="text" id="bfB" inputmode="numeric" maxlength="3">';
+  if(BF.B!=null) $('#bfB').value=BF.B;
+}
+function bfLire(){ const v=x=>{ const t=String(x||'').trim(); return /^\d{1,3}$/.test(t)?parseInt(t,10):null; }; return [v($('#bfA').value),v(($('#bfB')||{}).value)]; }
+function bfAfficher(){
+  bfArreter();
+  const [A,B]=bfLire(), m=bfVerifier(BF.act,A,B);
+  $('#bfPhrase').innerHTML='';
+  if(m){ BF.pret=false; while(bfSvg.firstChild) bfSvg.removeChild(bfSvg.firstChild); bfConsigne(m); $('#bfMontrer').disabled=true; $('#bfRejouer').disabled=true; return; }
+  BF.A=A; BF.B=BF_ACTS[BF.act].deux?B:null; BF.pret=true;
+  BFS=bfScene();
+  $('#bfMontrer').disabled=false; $('#bfRejouer').disabled=true;
+}
+async function bfMontrer(){
+  if(!BF.pret) return;
+  bfArreter(); $('#bfPhrase').innerHTML=''; BFS=bfScene();
+  const tok=BF.tok;
+  $('#bfMontrer').disabled=true;
+  try{ await bfCorrection(BFS,tok); }catch(e){ if(e!==BFSTOP) throw e; return; }
+  finally{ if(tok===BF.tok){ $('#bfMontrer').disabled=false; $('#bfRejouer').disabled=false; } }
+}
+function bfHasard(){
+  const r=rnd; let A,B=null;
+  switch(BF.act){
+    case 'nombre': A=pick([r(3,10),r(11,19),r(20,59)]); break;
+    case 'comparer': A=r(4,20); do{ B=r(2,20); }while(B===A); break;
+    case 'tout': case 'gagne': A=r(2,10); B=r(2,10); break;
+    case 'perdu': A=r(6,20); B=r(1,A-1); break;
+    case 'decomposer': A=r(4,10); break;
+    case 'completer': A=Math.random()<.7?r(1,9):r(11,49); if(A%10===0) A++; break;
+    case 'moitie': A=r(4,20); break;
+    case 'partager': B=r(2,5); A=B*r(2,5)+(Math.random()<.4?r(1,B-1):0); break;
+  }
+  $('#bfA').value=A; if(B!=null&&$('#bfB')) $('#bfB').value=B;
+  bfAfficher();
+}
+$('#bfOnglets').addEventListener('click',e=>{ const b=e.target.closest('[data-bf]'); if(!b) return;
+  const [A,B]=bfLire(); BF.B=B; BF.act=b.dataset.bf; bfOnglets();
+  if(A!=null && (!BF_ACTS[BF.act].deux || bfLire()[1]!=null)) bfAfficher();
+  else{ bfArreter(); BF.pret=false; while(bfSvg.firstChild) bfSvg.removeChild(bfSvg.firstChild); $('#bfPhrase').innerHTML='';
+    $('#bfMontrer').disabled=true; $('#bfRejouer').disabled=true;
+    bfConsigne(BF_ACTS[BF.act].deux?(BF.act==='partager'?'Écris le nombre à partager et le nombre de parts, puis touche « Afficher ».':'Écris le 1er et le 2e nombre, puis touche « Afficher ».'):'Écris le 1er nombre, puis touche « Afficher ».'); }
+});
+$('#bfForm').addEventListener('submit',e=>{ e.preventDefault(); if(document.activeElement) document.activeElement.blur(); bfAfficher(); });
+$('#bfHasard').addEventListener('click',bfHasard);
+$('#bfMontrer').addEventListener('click',bfMontrer);
+$('#bfRejouer').addEventListener('click',bfMontrer);
+$('#bfEvide').addEventListener('change',e=>{ BF.evide=e.target.checked; if(BF.pret){ bfArreter(); $('#bfPhrase').innerHTML=''; BFS=bfScene(); $('#bfRejouer').disabled=true; $('#bfMontrer').disabled=false; } });
+$('#bfVitesse').addEventListener('input',e=>{ BF.vit=+e.target.value; });
+['#bfMaison'].forEach(s=>$(s).addEventListener('click',()=>{ bfArreter(); majAccueil(); montrer('accueil'); }));
+$('#btnBarofile').addEventListener('click',()=>{ montrer('barofile'); bfOnglets();
+  if(!BF.pret) bfConsigne('Écris le 1er nombre, puis touche « Afficher ».','Choisis d’abord l’activité en haut.');
+  requestAnimationFrame(()=>appliquerMiroir()); });
+creerMiroir(bfSvg);
 
 majAccueil();
 })();
