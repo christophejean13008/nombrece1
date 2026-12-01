@@ -720,14 +720,14 @@ canvas.miroir{position:absolute;left:0;top:0;pointer-events:none;display:none}
     <form id="djForm" autocomplete="off">
       <label for="djDep">Départ <input type="text" id="djDep" inputmode="numeric" maxlength="4"></label>
       <label for="djArr">Arrivée <input type="text" id="djArr" inputmode="numeric" maxlength="4"></label>
-      <label for="djNt">Nombre de tirets <input type="text" id="djNt" inputmode="numeric" maxlength="2"><small>départ et arrivée compris</small></label>
+      <label for="djNt">Nombre de tirets <input type="text" id="djNt" inputmode="numeric" maxlength="2"><small>(en comptant les 2 bornes)</small></label>
       <button type="submit" class="outil ok-btn">Commencer</button>
       <button type="button" class="outil" id="djHasard">Au hasard</button>
     </form>
     <div class="dj-resume"><span id="djResume"></span><button type="button" class="outil" id="djChanger">Changer les nombres</button></div>
   </div>
   <div class="dj-msg" id="djMsg" aria-live="polite"></div>
-  <div class="dj-plateau"><svg id="djSvg" viewBox="0 0 1200 380" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La droite graduée"></svg></div>
+  <div class="dj-plateau"><svg id="djSvg" viewBox="0 0 1200 480" style="touch-action:none" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La droite graduée"></svg></div>
   <div class="dj-bas">
     <div id="djJetons" class="dj-jetons" hidden></div>
     <button class="outil" id="djEffacer">↺ Effacer</button>
@@ -3754,7 +3754,7 @@ creerMiroir(tsvg); appliquerMiroir();
    Les élèves tirent un jeton (+1, +2, +5, +10, +100) sur la droite :
    on écrit les nombres tiret par tiret pour voir si l'on tombe sur l'arrivée. */
 const djSvg=$('#djSvg');
-const DJ={dep:null,arr:null,nt:null,tok:0,vit:1,pret:false,joue:false,essais:{}};
+const DJ={los:1,dep:null,arr:null,nt:null,tok:0,vit:1,pret:false,joue:false,essais:{}};
 const DJSTOP={dj:1};
 const DJ_JETONS=[1,2,5,10,100];
 const DJX0=90,DJX1=1110,DJY=230;
@@ -3763,7 +3763,7 @@ function djVerifier(d,a,n){
   if(d===null||a===null||n===null) return 'Écris le départ, l’arrivée et le nombre de tirets.';
   if(a<=d) return 'L’arrivée doit être plus grande que le départ.';
   if(a>9999) return 'Choisis une arrivée jusqu’à 9 999.';
-  if(n<3||n>31) return 'Le nombre de tirets va de 3 à 31 (départ et arrivée compris).';
+  if(n<3||n>31) return 'Le nombre de tirets va de 3 à 31 (en comptant les 2 bornes).';
   return '';
 }
 function djX(i){ return DJX0+(DJX1-DJX0)*i/(DJ.nt-1); }
@@ -3792,6 +3792,23 @@ function djDessiner(){
   const td=el('text',{x:djX(0),y:DJY-48,'text-anchor':'middle','font-size':22,'font-weight':700,fill:'#2F63D6'},g); td.textContent='départ';
   const tf=el('text',{x:xa-12,y:DJY-212,'text-anchor':'end','font-size':22,'font-weight':700,fill:'#1F8A52'},g); tf.textContent='arrivée';
   DJ.sauts=el('g',{},djSvg);
+  /* le losange du nombre demandé (à faire glisser) */
+  const serre=fs*.62*String(DJ.arr).length>(DJX1-DJX0)/(DJ.nt-1)*.92;
+  DJ.losHaut=DJY+28+fs+(serre?fs+8:0)+14;
+  DJ.losG=el('g',{style:'cursor:grab'},djSvg);
+  DJ.losFl=el('line',{stroke:'#7B4FC9','stroke-width':4},DJ.losG);
+  DJ.losPt=el('path',{fill:'#7B4FC9'},DJ.losG);
+  DJ.losP=el('polygon',{fill:'#F1EAFB',stroke:'#7B4FC9','stroke-width':4},DJ.losG);
+  DJ.losT=el('text',{'text-anchor':'middle','font-size':32,'font-weight':800,fill:'#7B4FC9'},DJ.losG); DJ.losT.textContent='?';
+  djPlacerLos();
+}
+function djPlacerLos(){
+  if(!DJ.losG) return;
+  const x=djX(DJ.los), hw=Math.max(48,String(DJ.losT.textContent).length*12+28), hh=36, cy=DJ.losHaut+48+hh;
+  DJ.losFl.setAttribute('x1',x); DJ.losFl.setAttribute('x2',x); DJ.losFl.setAttribute('y1',cy-hh); DJ.losFl.setAttribute('y2',DJ.losHaut+10);
+  DJ.losPt.setAttribute('d',`M${x-9} ${DJ.losHaut+14}L${x} ${DJ.losHaut-2}L${x+9} ${DJ.losHaut+14}Z`);
+  DJ.losP.setAttribute('points',`${x},${cy-hh} ${x+hw},${cy} ${x},${cy+hh} ${x-hw},${cy}`);
+  DJ.losT.setAttribute('x',x); DJ.losT.setAttribute('y',cy+11);
 }
 function djJetonsHTML(){
   $('#djJetons').innerHTML=DJ_JETONS.map(v=>{ const e=DJ.essais[v]; return `<button class="dj-jeton dj-j${v}${e?(e==='ok'?' ok':' non'):''}" data-v="${v}" aria-label="jeton plus ${v}">+${v}${e?`<i>${e==='ok'?'✓':'✗'}</i>`:''}</button>`; }).join('');
@@ -3800,11 +3817,11 @@ function djCommencer(){
   djArreter();
   const [d,a,n]=djLire(), m=djVerifier(d,a,n);
   if(m){ djMsg(m,'err'); return; }
-  Object.assign(DJ,{dep:d,arr:a,nt:n,pret:true,essais:{}});
+  Object.assign(DJ,{dep:d,arr:a,nt:n,pret:true,essais:{},los:n>3?rnd(1,n-2):1});
   $('#djSaisie').classList.add('replie');
   $('#djResume').textContent=`Départ ${d} · arrivée ${a} · ${n} tirets`;
   djDessiner(); djJetonsHTML();
-  djMsg('Quel jeton faut-il pour aller de '+d+' à '+a+' ? Tire un jeton sur la droite.');
+  djMsg('Quel jeton faut-il pour aller de '+d+' à '+a+' ? Tire un jeton sur la droite.<br><small>Maîtresse : fais glisser le losange sous le tiret du nombre demandé.</small>');
   $('#djJetons').hidden=false;
 }
 function djArreter(){ DJ.tok++; DJ.joue=false; document.querySelectorAll('.dj-fantome').forEach(f=>f.remove()); }
@@ -3835,13 +3852,14 @@ async function djLancer(v){
       if(i===DJ.nt-1) DJ.labs[i].setAttribute('fill',val===DJ.arr?'#1F8A52':'#D32F2F');
       await att(pasMs*.4);
     }
-    const ok=val===DJ.arr;
+    const ok=val===DJ.arr, nl=DJ.dep+v*DJ.los;
+    await att(250); DJ.losT.textContent=nl; DJ.losP.setAttribute('fill',ok?'#E3F4EA':'#FDECEC'); DJ.losP.setAttribute('stroke',ok?'#1F8A52':'#D32F2F'); DJ.losT.setAttribute('fill',ok?'#1F8A52':'#D32F2F'); djPlacerLos();
     DJ.essais[v]=ok?'ok':'non'; djJetonsHTML();
     document.querySelectorAll('.dj-jeton').forEach(b=>b.classList.toggle('choisi',+b.dataset.v===v));
     const lastY=+DJ.labs[DJ.nt-1].getAttribute('y');
     const cadre=el('rect',{x:djX(DJ.nt-1)-Math.max(30,fs*String(val).length*.35+10),y:lastY-fs-4,width:2*Math.max(30,fs*String(val).length*.35+10),height:fs+16,rx:8,fill:'none',stroke:ok?'#1F8A52':'#D32F2F','stroke-width':4},DJ.sauts);
-    if(ok){ djMsg(`<b>Bravo !</b> En partant de ${DJ.dep} avec des bonds de ${v}, on tombe bien sur ${DJ.arr}. Chaque tiret vaut ${v} de plus.`,'ok');
-      dire(`Bravo ! En partant de ${DJ.dep} avec des bonds de ${v}, on tombe bien sur ${DJ.arr}.`); }
+    if(ok){ djMsg(`<b>Bravo !</b> En partant de ${DJ.dep} avec des bonds de ${v}, on tombe bien sur ${DJ.arr}. Chaque tiret vaut ${v} de plus.<br>Le nombre du losange, c'est <b>${nl}</b>.`,'ok');
+      dire(`Bravo ! En partant de ${DJ.dep} avec des bonds de ${v}, on tombe bien sur ${DJ.arr}. Le nombre du losange, c'est ${nl}.`); }
     else if(val<DJ.arr){ djMsg(`On tombe sur <b>${val}</b> : on n'arrive pas jusqu'à ${DJ.arr}. Les bonds de ${v} sont trop petits.`,'non');
       dire(`On tombe sur ${val}. On n'arrive pas jusqu'à ${DJ.arr}. Les bonds de ${v} sont trop petits.`); }
     else{ djMsg(`On tombe sur <b>${val}</b> : on dépasse ${DJ.arr}. Les bonds de ${v} sont trop grands.`,'non');
@@ -3857,6 +3875,23 @@ function djHasard(){
   $('#djDep').value=dep; $('#djArr').value=dep+v*k; $('#djNt').value=k+1;
   djCommencer();
 }
+/* faire glisser le losange */
+let djLosTire=null;
+djSvg.addEventListener('pointerdown',ev=>{
+  if(!DJ.losG||!DJ.losG.contains(ev.target)||DJ.joue) return;
+  ev.preventDefault(); djLosTire=ev.pointerId; try{ djSvg.setPointerCapture(ev.pointerId); }catch(e){}
+  DJ.losG.style.cursor='grabbing';
+});
+djSvg.addEventListener('pointermove',ev=>{
+  if(djLosTire!==ev.pointerId||!DJ.pret) return;
+  const pt=djSvg.createSVGPoint(); pt.x=ev.clientX; pt.y=ev.clientY;
+  const m=djSvg.getScreenCTM(); if(!m) return;
+  const p=pt.matrixTransform(m.inverse());
+  const i=Math.max(1,Math.min(DJ.nt-2,Math.round((p.x-DJX0)/(DJX1-DJX0)*(DJ.nt-1))));
+  if(i!==DJ.los){ DJ.los=i; DJ.losT.textContent='?'; DJ.losP.setAttribute('fill','#F1EAFB'); DJ.losP.setAttribute('stroke','#7B4FC9'); DJ.losT.setAttribute('fill','#7B4FC9'); djPlacerLos(); }
+});
+const djLosLacher=ev=>{ if(djLosTire!==ev.pointerId) return; djLosTire=null; if(DJ.losG) DJ.losG.style.cursor='grab'; };
+djSvg.addEventListener('pointerup',djLosLacher); djSvg.addEventListener('pointercancel',djLosLacher);
 /* tirer un jeton (ou le toucher) */
 let djTire=null;
 $('#djJetons').addEventListener('pointerdown',ev=>{
