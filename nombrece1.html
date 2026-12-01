@@ -466,6 +466,39 @@ canvas.miroir{position:absolute;left:0;top:0;pointer-events:none;display:none}
 .clr-ligne.actif{fill:#FDE3D2;stroke:#E8590C;stroke-width:3}
 
 
+
+/* ===== Droite : les jetons ===== */
+.grand.sous-act{margin-left:28px;width:calc(100% - 28px);border-style:dashed;border-color:#F2B705}
+#droitejetons.actif{display:flex;flex-direction:column;max-width:none;overflow:hidden;padding:6px 10px;
+  height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+#droitejetons .rond{width:40px;height:40px;font-size:1.1rem;flex:none}
+#droitejetons .outil{min-height:clamp(36px,5.4vh,50px);padding:2px 12px;font-size:clamp(.85rem,2vh,1rem)}
+.dj-titre{margin:0 4px;font-size:clamp(1.05rem,2.8vh,1.45rem);color:#9A6B00}
+.dj-saisie{flex:none;display:flex;justify-content:center;margin:6px 0}
+.dj-saisie form{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center}
+.dj-saisie label{display:flex;align-items:center;gap:6px;font-weight:700;font-size:clamp(.95rem,2.4vh,1.2rem)}
+.dj-saisie label small{font-weight:400;color:var(--doux);font-size:.75em}
+.dj-saisie input{width:4.6em;font-size:clamp(1.1rem,3vh,1.5rem);font-weight:700;text-align:center;min-height:clamp(36px,5.4vh,50px);padding:2px 6px}
+.dj-resume{display:none;align-items:center;gap:12px;font-weight:700;font-size:clamp(1rem,2.6vh,1.3rem)}
+.dj-saisie.replie form{display:none}
+.dj-saisie.replie .dj-resume{display:flex}
+.dj-msg{flex:none;text-align:center;font-weight:700;font-size:clamp(1.05rem,3.2vh,1.7rem);min-height:2.4em;line-height:1.2;margin:2px 8px}
+.dj-msg small{font-weight:400;font-size:.75em}
+.dj-msg.ok{color:#1F8A52}.dj-msg.non{color:#D32F2F}.dj-msg.err{color:#D32F2F}
+.dj-plateau{flex:1;min-height:0;position:relative}
+.dj-plateau svg{position:absolute;inset:0;width:100%;height:100%}
+.dj-bas{flex:none;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center;border-top:2px solid var(--trait);padding-top:6px}
+.dj-jetons{display:flex;gap:clamp(8px,2vw,22px);align-items:center}
+.dj-jeton,.dj-fantome{width:clamp(62px,11vh,96px);height:clamp(62px,11vh,96px);border-radius:50%;background:#F2B705;border:4px solid #9A6B00;
+  font-weight:800;font-size:clamp(1.1rem,3.4vh,1.8rem);color:#5A3B00;position:relative;touch-action:none;cursor:grab;box-shadow:0 3px 0 #9A6B00}
+.dj-jeton.non{opacity:.5}
+.dj-jeton.choisi{outline:4px solid #E8590C;outline-offset:3px}
+.dj-jeton i{position:absolute;right:-6px;top:-6px;width:28px;height:28px;border-radius:50%;font-style:normal;font-size:18px;line-height:28px;color:#fff;background:#D32F2F}
+.dj-jeton.ok i{background:#1F8A52}
+.dj-fantome{position:fixed;z-index:60;pointer-events:none;opacity:.92;margin:0}
+.miroir-actif #djSvg{opacity:0}
+
 /* ===== Atelier Barofile ===== */
 .barofile-btn{border-color:#7B4FC9;border-style:dashed}
 #barofile.actif{display:flex;flex-direction:column;max-width:none;overflow:hidden;padding:6px 10px;
@@ -677,6 +710,31 @@ canvas.miroir{position:absolute;left:0;top:0;pointer-events:none;display:none}
 </main>
 
 
+<!-- DROITE : LES JETONS -->
+<main id="droitejetons" class="ecran">
+  <div class="bf-haut">
+    <button class="rond" id="djMaison" aria-label="Retour à l'accueil" title="Accueil">⌂</button>
+    <h2 class="dj-titre">Placer sur la droite : les jetons</h2>
+  </div>
+  <div class="dj-saisie" id="djSaisie">
+    <form id="djForm" autocomplete="off">
+      <label for="djDep">Départ <input type="text" id="djDep" inputmode="numeric" maxlength="4"></label>
+      <label for="djArr">Arrivée <input type="text" id="djArr" inputmode="numeric" maxlength="4"></label>
+      <label for="djNt">Nombre de tirets <input type="text" id="djNt" inputmode="numeric" maxlength="2"><small>départ et arrivée compris</small></label>
+      <button type="submit" class="outil ok-btn">Commencer</button>
+      <button type="button" class="outil" id="djHasard">Au hasard</button>
+    </form>
+    <div class="dj-resume"><span id="djResume"></span><button type="button" class="outil" id="djChanger">Changer les nombres</button></div>
+  </div>
+  <div class="dj-msg" id="djMsg" aria-live="polite"></div>
+  <div class="dj-plateau"><svg id="djSvg" viewBox="0 0 1200 380" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La droite graduée"></svg></div>
+  <div class="dj-bas">
+    <div id="djJetons" class="dj-jetons" hidden></div>
+    <button class="outil" id="djEffacer">↺ Effacer</button>
+    <label class="cl-vitesse">Lent <input type="range" id="djVitesse" min="0.4" max="2.2" step="0.1" value="1"> Rapide</label>
+  </div>
+</main>
+
 <!-- ATELIER BAROFILE -->
 <main id="barofile" class="ecran">
   <div class="bf-haut">
@@ -838,7 +896,7 @@ function majAccueil(){
   const e=eleve(), R=data.reglages;
   const sel=$('#choixEleve'); sel.innerHTML='';
   Object.keys(data.eleves).sort((a,b)=>a.localeCompare(b,'fr')).forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n; if(n===data.courant) o.selected=true; sel.appendChild(o); });
-  $('#boutonsActs').innerHTML=ORDRE.map(k=>`<button class="grand" data-mode="${k}">${ACTS[k].nom}<small>niveau ${e[ACTS[k].champ]} : ${ACTS[k].desc[e[ACTS[k].champ]]}</small></button>`).join('');
+  $('#boutonsActs').innerHTML=ORDRE.map(k=>`<button class="grand" data-mode="${k}">${ACTS[k].nom}<small>niveau ${e[ACTS[k].champ]} : ${ACTS[k].desc[e[ACTS[k].champ]]}</small></button>`+(k==='droite'?`<button class="grand sous-act" data-dj="1">Placer sur la droite : les jetons<small>l'enseignant donne le départ, l'arrivée et le nombre de tirets ; on tire un jeton +1, +2, +5, +10 ou +100 pour voir si on tombe sur l'arrivée</small></button>`:'')).join('');
   $('#descRituel').textContent=(R.acts.length?R.acts.map(k=>ACTS[k].court.toLowerCase()).join(', '):'aucune activité choisie')+', en alternance';
   $('#niveaux').innerHTML=ORDRE.map(k=>`<div class="reglage"><span>Niveau : ${ACTS[k].court.toLowerCase()}</span><select data-niv="${k}">${Object.keys(ACTS[k].desc).map(n=>`<option value="${n}" ${+n===e[ACTS[k].champ]?'selected':''}>${n} : ${ACTS[k].desc[n]}</option>`).join('')}</select></div>`).join('');
   $('#acts').innerHTML=ORDRE.map(k=>`<label><input type="checkbox" data-act="${k}" ${R.acts.includes(k)?'checked':''}>${ACTS[k].court}</label>`).join('');
@@ -853,7 +911,7 @@ function majAccueil(){
 }
 $('#niveaux').addEventListener('change',ev=>{ const k=ev.target.dataset.niv; if(!k) return; eleve()[ACTS[k].champ]=+ev.target.value; majAccueil(); });
 $('#acts').addEventListener('change',ev=>{ const k=ev.target.dataset.act; if(!k) return; data.reglages.acts=ORDRE.filter(x=>x===k?ev.target.checked:data.reglages.acts.includes(x)); majAccueil(); });
-$('#boutonsActs').addEventListener('click',ev=>{ const b=ev.target.closest('[data-mode]'); if(b) demarrer(b.dataset.mode); });
+$('#boutonsActs').addEventListener('click',ev=>{ if(ev.target.closest('[data-dj]')){ djOuvrir(); return; } const b=ev.target.closest('[data-mode]'); if(b) demarrer(b.dataset.mode); });
 $('#choixEleve').addEventListener('change',e=>{ data.courant=e.target.value; majAccueil(); });
 $('#btnAjout').addEventListener('click',()=>{
   const n=(prompt("Prénom de l'élève :")||'').trim(); if(!n) return;
@@ -871,7 +929,7 @@ $('#chkMiroir').addEventListener('change',e=>{ data.reglages.miroir=e.target.che
 $('#chkAuto').addEventListener('change',e=>{ data.reglages.auto=e.target.checked; sauver(); });
 document.querySelector('[data-mode="rituel"]').addEventListener('click',()=>demarrer('rituel'));
 
-function montrer(id){ document.querySelectorAll('.ecran').forEach(s=>s.classList.toggle('actif',s.id===id)); window.scrollTo(0,0); document.body.classList.toggle('fige',id==='jeu'||id==='atelier'||id==='calcul'||id==='tableau'||id==='barofile'); ajusterPlateaux(); }
+function montrer(id){ document.querySelectorAll('.ecran').forEach(s=>s.classList.toggle('actif',s.id===id)); window.scrollTo(0,0); document.body.classList.toggle('fige',id==='jeu'||id==='atelier'||id==='calcul'||id==='tableau'||id==='barofile'||id==='droitejetons'); ajusterPlateaux(); }
 /* Taille du plateau calculée en pixels (au lieu d'un SVG étiré en %), plus sûr pour les navigateurs de TBI */
 function ajusterPlateaux(){
   [['#plateau','#svg'],['#atelier .plateau','#asvg']].forEach(([pc,sc])=>{
@@ -3690,6 +3748,153 @@ $('#tnCodeJouer').addEventListener('click',async()=>{
 $('#tnMaison').addEventListener('click',()=>{ tArreter(); if('speechSynthesis' in window) speechSynthesis.cancel(); majAccueil(); montrer('accueil'); });
 $('#btnTableau').addEventListener('click',()=>{ montrer('tableau'); if(!tsvg.childNodes.length){ dessinerTableau(); tnMode('calcul'); } requestAnimationFrame(()=>appliquerMiroir()); });
 creerMiroir(tsvg); appliquerMiroir();
+
+/* ===================== DROITE : LES JETONS ===================== */
+/* L'enseignant donne le départ, l'arrivée et le nombre de tirets.
+   Les élèves tirent un jeton (+1, +2, +5, +10, +100) sur la droite :
+   on écrit les nombres tiret par tiret pour voir si l'on tombe sur l'arrivée. */
+const djSvg=$('#djSvg');
+const DJ={dep:null,arr:null,nt:null,tok:0,vit:1,pret:false,joue:false,essais:{}};
+const DJSTOP={dj:1};
+const DJ_JETONS=[1,2,5,10,100];
+const DJX0=90,DJX1=1110,DJY=230;
+function djLire(){ const v=s=>{ const t=String($(s).value||'').trim(); return /^\d{1,4}$/.test(t)?parseInt(t,10):null; }; return [v('#djDep'),v('#djArr'),v('#djNt')]; }
+function djVerifier(d,a,n){
+  if(d===null||a===null||n===null) return 'Écris le départ, l’arrivée et le nombre de tirets.';
+  if(a<=d) return 'L’arrivée doit être plus grande que le départ.';
+  if(a>9999) return 'Choisis une arrivée jusqu’à 9 999.';
+  if(n<3||n>31) return 'Le nombre de tirets va de 3 à 31 (départ et arrivée compris).';
+  return '';
+}
+function djX(i){ return DJX0+(DJX1-DJX0)*i/(DJ.nt-1); }
+function djTaillePolice(){ const esp=(DJX1-DJX0)/(DJ.nt-1), ch=String(DJ.arr).length; return Math.max(13,Math.min(38,Math.floor(esp*1.7/Math.max(2,ch)))); }
+function djMsg(t,cls){ const m=$('#djMsg'); m.innerHTML=t; m.className='dj-msg'+(cls?' '+cls:''); }
+
+function djDessiner(){
+  while(djSvg.firstChild) djSvg.removeChild(djSvg.firstChild);
+  const g=el('g',{},djSvg), fs=djTaillePolice();
+  el('line',{x1:DJX0-40,y1:DJY,x2:DJX1+40,y2:DJY,stroke:'#1D2B4F','stroke-width':5,'stroke-linecap':'round'},g);
+  el('path',{d:`M${DJX1+40} ${DJY-12}L${DJX1+58} ${DJY}L${DJX1+40} ${DJY+12}Z`,fill:'#1D2B4F'},g);
+  DJ.labs=[];
+  for(let i=0;i<DJ.nt;i++){
+    const x=djX(i), bout=i===0||i===DJ.nt-1;
+    el('line',{x1:x,y1:DJY-(bout?26:18),x2:x,y2:DJY+(bout?26:18),stroke:'#1D2B4F','stroke-width':bout?5:3},g);
+    const serre=fs*.62*String(DJ.arr).length>(DJX1-DJX0)/(DJ.nt-1)*.92;
+    const t=el('text',{x,y:DJY+28+fs+(serre&&i%2?fs+8:0),'text-anchor':'middle','font-size':fs,'font-weight':800,fill:'#2F63D6'},g);
+    if(i===0) t.textContent=DJ.dep;
+    DJ.labs.push(t);
+  }
+  /* le drapeau de l'arrivée */
+  const xa=djX(DJ.nt-1);
+  el('line',{x1:xa,y1:DJY-30,x2:xa,y2:DJY-205,stroke:'#1F8A52','stroke-width':4},g);
+  el('path',{d:`M${xa} ${DJY-205}h-${Math.max(110,String(DJ.arr).length*26+70)}v54h${Math.max(110,String(DJ.arr).length*26+70)}z`,fill:'#E3F4EA',stroke:'#1F8A52','stroke-width':3},g);
+  const ta=el('text',{x:xa-12,y:DJY-165,'text-anchor':'end','font-size':34,'font-weight':800,fill:'#1F8A52'},g); ta.textContent=DJ.arr;
+  const td=el('text',{x:djX(0),y:DJY-48,'text-anchor':'middle','font-size':22,'font-weight':700,fill:'#2F63D6'},g); td.textContent='départ';
+  const tf=el('text',{x:xa-12,y:DJY-212,'text-anchor':'end','font-size':22,'font-weight':700,fill:'#1F8A52'},g); tf.textContent='arrivée';
+  DJ.sauts=el('g',{},djSvg);
+}
+function djJetonsHTML(){
+  $('#djJetons').innerHTML=DJ_JETONS.map(v=>{ const e=DJ.essais[v]; return `<button class="dj-jeton dj-j${v}${e?(e==='ok'?' ok':' non'):''}" data-v="${v}" aria-label="jeton plus ${v}">+${v}${e?`<i>${e==='ok'?'✓':'✗'}</i>`:''}</button>`; }).join('');
+}
+function djCommencer(){
+  djArreter();
+  const [d,a,n]=djLire(), m=djVerifier(d,a,n);
+  if(m){ djMsg(m,'err'); return; }
+  Object.assign(DJ,{dep:d,arr:a,nt:n,pret:true,essais:{}});
+  $('#djSaisie').classList.add('replie');
+  $('#djResume').textContent=`Départ ${d} · arrivée ${a} · ${n} tirets`;
+  djDessiner(); djJetonsHTML();
+  djMsg('Quel jeton faut-il pour aller de '+d+' à '+a+' ? Tire un jeton sur la droite.');
+  $('#djJetons').hidden=false;
+}
+function djArreter(){ DJ.tok++; DJ.joue=false; document.querySelectorAll('.dj-fantome').forEach(f=>f.remove()); }
+async function djLancer(v){
+  if(!DJ.pret||DJ.joue) return;
+  djArreter(); const tok=DJ.tok; DJ.joue=true;
+  const att=async ms=>{ await attendre(ms/DJ.vit); if(tok!==DJ.tok) throw DJSTOP; };
+  djDessiner(); djJetonsHTML();
+  document.querySelectorAll('.dj-jeton').forEach(b=>b.classList.toggle('choisi',+b.dataset.v===v));
+  djMsg(`On part de ${DJ.dep} et on fait des bonds de ${v}…`);
+  const fs=djTaillePolice(), esp=(DJX1-DJX0)/(DJ.nt-1), hb=Math.min(90,Math.max(36,esp*.8));
+  const jet=el('g',{},djSvg);
+  const rond=el('circle',{cx:djX(0),cy:DJY-hb-26,r:24,fill:'#F2B705',stroke:'#9A6B00','stroke-width':3},jet);
+  const tj=el('text',{x:djX(0),y:DJY-hb-18,'text-anchor':'middle','font-size':v>=100?17:21,'font-weight':800,fill:'#5A3B00'},jet); tj.textContent='+'+v;
+  try{
+    await att(400);
+    let val=DJ.dep;
+    const pasMs=Math.max(180,Math.min(650,6000/DJ.nt));
+    for(let i=1;i<DJ.nt;i++){
+      const x0=djX(i-1), x1=djX(i), mx=(x0+x1)/2;
+      const arc=el('path',{d:`M${x0} ${DJY-8}Q${mx} ${DJY-hb*1.5} ${x1} ${DJY-8}`,fill:'none',stroke:'#E8590C','stroke-width':3},DJ.sauts);
+      const lab=esp<46?null:el('text',{x:mx,y:DJY-hb*.75-12,'text-anchor':'middle','font-size':Math.min(24,Math.max(13,esp*.4)),'font-weight':700,fill:'#E8590C'},DJ.sauts); if(lab) lab.textContent='+'+v;
+      /* le jeton suit l'arc */
+      const N=8;
+      for(let s=1;s<=N;s++){ const t=s/N, x=(1-t)*(1-t)*x0+2*(1-t)*t*mx+t*t*x1, y=(1-t)*(1-t)*(DJY-8)+2*(1-t)*t*(DJY-hb*1.5)+t*t*(DJY-8);
+        rond.setAttribute('cx',x); rond.setAttribute('cy',y-26); tj.setAttribute('x',x); tj.setAttribute('y',y-18); await att(pasMs/N); }
+      val+=v; DJ.labs[i].textContent=val;
+      if(i===DJ.nt-1) DJ.labs[i].setAttribute('fill',val===DJ.arr?'#1F8A52':'#D32F2F');
+      await att(pasMs*.4);
+    }
+    const ok=val===DJ.arr;
+    DJ.essais[v]=ok?'ok':'non'; djJetonsHTML();
+    document.querySelectorAll('.dj-jeton').forEach(b=>b.classList.toggle('choisi',+b.dataset.v===v));
+    const lastY=+DJ.labs[DJ.nt-1].getAttribute('y');
+    const cadre=el('rect',{x:djX(DJ.nt-1)-Math.max(30,fs*String(val).length*.35+10),y:lastY-fs-4,width:2*Math.max(30,fs*String(val).length*.35+10),height:fs+16,rx:8,fill:'none',stroke:ok?'#1F8A52':'#D32F2F','stroke-width':4},DJ.sauts);
+    if(ok){ djMsg(`<b>Bravo !</b> En partant de ${DJ.dep} avec des bonds de ${v}, on tombe bien sur ${DJ.arr}. Chaque tiret vaut ${v} de plus.`,'ok');
+      dire(`Bravo ! En partant de ${DJ.dep} avec des bonds de ${v}, on tombe bien sur ${DJ.arr}.`); }
+    else if(val<DJ.arr){ djMsg(`On tombe sur <b>${val}</b> : on n'arrive pas jusqu'à ${DJ.arr}. Les bonds de ${v} sont trop petits.`,'non');
+      dire(`On tombe sur ${val}. On n'arrive pas jusqu'à ${DJ.arr}. Les bonds de ${v} sont trop petits.`); }
+    else{ djMsg(`On tombe sur <b>${val}</b> : on dépasse ${DJ.arr}. Les bonds de ${v} sont trop grands.`,'non');
+      dire(`On tombe sur ${val}. On dépasse ${DJ.arr}. Les bonds de ${v} sont trop grands.`); }
+    if(!ok && !DJ_JETONS.some(j=>DJ.dep+j*(DJ.nt-1)===DJ.arr) && Object.keys(DJ.essais).length===DJ_JETONS.length)
+      djMsg($('#djMsg').innerHTML+`<br><small>Aucun jeton ne convient : il faudrait des bonds de ${((DJ.arr-DJ.dep)/(DJ.nt-1)).toLocaleString('fr-FR',{maximumFractionDigits:2})}.</small>`,'non');
+  }catch(e){ if(e!==DJSTOP) throw e; }
+  finally{ if(tok===DJ.tok) DJ.joue=false; }
+}
+function djHasard(){
+  const v=pick([1,2,2,5,5,10,10,100]), k=rnd(4,10);
+  const dep=v===100?rnd(0,8)*100:v===10?rnd(0,60)*10+(Math.random()<.3?rnd(1,9):0):v*rnd(0,15)+(v>1&&Math.random()<.3?1:0);
+  $('#djDep').value=dep; $('#djArr').value=dep+v*k; $('#djNt').value=k+1;
+  djCommencer();
+}
+/* tirer un jeton (ou le toucher) */
+let djTire=null;
+$('#djJetons').addEventListener('pointerdown',ev=>{
+  const b=ev.target.closest('.dj-jeton'); if(!b||DJ.joue) return;
+  ev.preventDefault();
+  const r=b.getBoundingClientRect(), f=b.cloneNode(true); f.classList.add('dj-fantome'); f.classList.remove('choisi');
+  f.style.left=r.left+'px'; f.style.top=r.top+'px'; f.style.width=r.width+'px'; f.style.height=r.height+'px';
+  document.body.appendChild(f);
+  djTire={v:+b.dataset.v,f,dx:ev.clientX-r.left,dy:ev.clientY-r.top,x0:ev.clientX,y0:ev.clientY,bouge:false,id:ev.pointerId};
+  try{ b.setPointerCapture(ev.pointerId); }catch(e){}
+});
+$('#djJetons').addEventListener('pointermove',ev=>{
+  if(!djTire||ev.pointerId!==djTire.id) return;
+  if(Math.hypot(ev.clientX-djTire.x0,ev.clientY-djTire.y0)>8) djTire.bouge=true;
+  djTire.f.style.left=(ev.clientX-djTire.dx)+'px'; djTire.f.style.top=(ev.clientY-djTire.dy)+'px';
+});
+function djLacher(ev){
+  if(!djTire||ev.pointerId!==djTire.id) return;
+  const t=djTire; djTire=null; t.f.remove();
+  if(ev.type==='pointercancel') return;
+  const r=$('.dj-plateau').getBoundingClientRect();
+  const dedans=ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom;
+  if(!t.bouge||dedans) djLancer(t.v);
+}
+$('#djJetons').addEventListener('pointerup',djLacher);
+$('#djJetons').addEventListener('pointercancel',djLacher);
+$('#djForm').addEventListener('submit',e=>{ e.preventDefault(); if(document.activeElement) document.activeElement.blur(); djCommencer(); });
+$('#djHasard').addEventListener('click',djHasard);
+$('#djChanger').addEventListener('click',()=>{ djArreter(); $('#djSaisie').classList.remove('replie'); });
+$('#djEffacer').addEventListener('click',()=>{ if(!DJ.pret) return; djArreter(); djDessiner(); djJetonsHTML(); djMsg('Tire un autre jeton sur la droite.'); });
+$('#djVitesse').addEventListener('input',e=>{ DJ.vit=+e.target.value; });
+$('#djMaison').addEventListener('click',()=>{ djArreter(); if('speechSynthesis' in window) speechSynthesis.cancel(); majAccueil(); montrer('accueil'); });
+function djOuvrir(){
+  montrer('droitejetons');
+  if(!DJ.pret){ $('#djSaisie').classList.remove('replie'); $('#djJetons').hidden=true; djMsg('Maîtresse, écris le nombre de départ, le nombre d’arrivée et le nombre de tirets.'); }
+  requestAnimationFrame(()=>appliquerMiroir());
+}
+creerMiroir(djSvg);
 
 /* ===================== ATELIER BAROFILE ===================== */
 /* Démarche Barofile (R. Santacru) : on voit le nombre avec une barre,
