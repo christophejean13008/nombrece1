@@ -48,6 +48,18 @@ button{cursor:pointer}
 h1{font-size:2.6rem;margin:0;line-height:1;letter-spacing:.5px}
 .entete p{margin:6px 0 0;color:var(--doux)}
 .accueil-col{max-width:760px;margin:0 auto}
+.accueil-col.large{max-width:1240px}
+.accueil-col>.entete,.accueil-col>.bloc{max-width:760px;margin-left:auto;margin-right:auto}
+.accueil-2col{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;margin-bottom:16px}
+.accueil-2col>.choix{margin:0;background:var(--tableau);border:2px solid var(--trait);border-radius:16px;padding:12px}
+.accueil-2col .col-eleve{border-color:#2F63D6}
+.accueil-2col .col-eni{border-color:#7B4FC9}
+.col-titre{margin:0 0 2px;font-size:1.25rem;text-align:center}
+.col-eleve .col-titre{color:#2F63D6}.col-eni .col-titre{color:#7B4FC9}
+.accueil-2col #boutonsActs{margin:0}
+.grand.dj-btn{border-color:#F2B705;border-style:dashed}
+.accueil-2col .col-bloc{margin:0 0 2px;padding:8px 12px}
+@media (max-width:820px){.accueil-2col{grid-template-columns:1fr}}
 .bloc{background:var(--tableau);border:2px solid var(--trait);border-radius:14px;padding:14px 16px;margin-bottom:16px}
 .eleve{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .eleve label{font-weight:700}
@@ -537,7 +549,7 @@ canvas.miroir{position:absolute;left:0;top:0;pointer-events:none;display:none}
 
 <!-- ACCUEIL -->
 <main id="accueil" class="ecran actif">
-  <div class="accueil-col">
+  <div class="accueil-col large">
     <header class="entete">
       <svg viewBox="0 0 74 74" aria-hidden="true">
         <g stroke="currentColor" stroke-width="1.5">
@@ -551,24 +563,31 @@ canvas.miroir{position:absolute;left:0;top:0;pointer-events:none;display:none}
       </svg>
       <div>
         <h1>Adaptnombre</h1>
-        <p>Le rituel des nombres : compter les cubes, placer un nombre sur la droite graduée.</p>
+        <p>Le rituel des nombres : à gauche pour l'élève seul ou le rituel, à droite pour travailler en collectif sur l'ENI.</p>
       </div>
     </header>
 
-    <section class="bloc eleve">
-      <label for="choixEleve">Élève</label>
-      <select id="choixEleve"></select>
-      <button class="sec" id="btnAjout">Ajouter un élève</button>
-    </section>
 
-    <section class="choix">
-      <button class="grand principal" data-mode="rituel">Rituel du jour<small id="descRituel">les activités choisies, en alternance</small></button>
-      <div id="boutonsActs" class="choix"></div>
+    <div class="accueil-2col">
+      <section class="choix col-eleve">
+        <h2 class="col-titre">Élève seul ou rituel collectif</h2>
+        <section class="bloc eleve col-bloc">
+          <label for="choixEleve">Élève</label>
+          <select id="choixEleve"></select>
+          <button class="sec" id="btnAjout">Ajouter un élève</button>
+        </section>
+        <button class="grand principal" data-mode="rituel">Rituel du jour<small id="descRituel">les activités choisies, en alternance</small></button>
+        <div id="boutonsActs" class="choix"></div>
+      </section>
+      <section class="choix col-eni">
+        <h2 class="col-titre">En collectif sur l'ENI</h2>
+        <button class="grand dj-btn" data-dj="1" id="btnDroiteJetons">Placer sur la droite avec les jetons<small>l'enseignant donne le départ, l'arrivée et le nombre de tirets ; on tire un jeton +1, +2, +5, +10 ou +100 pour voir si on tombe sur l'arrivée</small></button>
       <button class="grand barofile-btn" id="btnBarofile">Atelier Barofile<small>l'enseignant donne le 1er nombre (et le 2e) ; on regarde avec les barres : le nombre, comparer, en tout, gagner, perdre, décomposer, compléter, moitié et double, partager</small></button>
       <button class="grand calcul-btn" id="btnCalcul">Calculer en ligne<small>l'enseignant écrit un calcul, les élèves cherchent sur l'ardoise, puis on regarde comment faire : bande numérique, boîtes, doigts ou chiffres</small></button>
       <button class="grand calcul-btn" id="btnTableau">Se déplacer sur le tableau des nombres<small>le tableau de 0 à 100 avec ses pions : feu vert, feu rouge et flèche +1 / −1 ; on regarde la flèche faire le calcul</small></button>
       <button class="grand atelier-btn" id="btnAtelier">Atelier libre des nombres<small>placer librement cubes (unité, dizaine, centaine, millier) ou monnaie, écrire la quantité, transformer chiffres, lettres, cubes et monnaie</small></button>
-    </section>
+          </section>
+    </div>
 
     <details class="bloc">
       <summary>Réglages de l'enseignant</summary>
@@ -896,7 +915,7 @@ function majAccueil(){
   const e=eleve(), R=data.reglages;
   const sel=$('#choixEleve'); sel.innerHTML='';
   Object.keys(data.eleves).sort((a,b)=>a.localeCompare(b,'fr')).forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n; if(n===data.courant) o.selected=true; sel.appendChild(o); });
-  $('#boutonsActs').innerHTML=ORDRE.map(k=>`<button class="grand" data-mode="${k}">${ACTS[k].nom}<small>niveau ${e[ACTS[k].champ]} : ${ACTS[k].desc[e[ACTS[k].champ]]}</small></button>`+(k==='droite'?`<button class="grand sous-act" data-dj="1">Placer sur la droite : les jetons<small>l'enseignant donne le départ, l'arrivée et le nombre de tirets ; on tire un jeton +1, +2, +5, +10 ou +100 pour voir si on tombe sur l'arrivée</small></button>`:'')).join('');
+  $('#boutonsActs').innerHTML=ORDRE.map(k=>`<button class="grand" data-mode="${k}">${ACTS[k].nom}<small>niveau ${e[ACTS[k].champ]} : ${ACTS[k].desc[e[ACTS[k].champ]]}</small></button>`).join('');
   $('#descRituel').textContent=(R.acts.length?R.acts.map(k=>ACTS[k].court.toLowerCase()).join(', '):'aucune activité choisie')+', en alternance';
   $('#niveaux').innerHTML=ORDRE.map(k=>`<div class="reglage"><span>Niveau : ${ACTS[k].court.toLowerCase()}</span><select data-niv="${k}">${Object.keys(ACTS[k].desc).map(n=>`<option value="${n}" ${+n===e[ACTS[k].champ]?'selected':''}>${n} : ${ACTS[k].desc[n]}</option>`).join('')}</select></div>`).join('');
   $('#acts').innerHTML=ORDRE.map(k=>`<label><input type="checkbox" data-act="${k}" ${R.acts.includes(k)?'checked':''}>${ACTS[k].court}</label>`).join('');
@@ -911,7 +930,8 @@ function majAccueil(){
 }
 $('#niveaux').addEventListener('change',ev=>{ const k=ev.target.dataset.niv; if(!k) return; eleve()[ACTS[k].champ]=+ev.target.value; majAccueil(); });
 $('#acts').addEventListener('change',ev=>{ const k=ev.target.dataset.act; if(!k) return; data.reglages.acts=ORDRE.filter(x=>x===k?ev.target.checked:data.reglages.acts.includes(x)); majAccueil(); });
-$('#boutonsActs').addEventListener('click',ev=>{ if(ev.target.closest('[data-dj]')){ djOuvrir(); return; } const b=ev.target.closest('[data-mode]'); if(b) demarrer(b.dataset.mode); });
+$('#btnDroiteJetons').addEventListener('click',()=>djOuvrir());
+$('#boutonsActs').addEventListener('click',ev=>{ const b=ev.target.closest('[data-mode]'); if(b) demarrer(b.dataset.mode); });
 $('#choixEleve').addEventListener('change',e=>{ data.courant=e.target.value; majAccueil(); });
 $('#btnAjout').addEventListener('click',()=>{
   const n=(prompt("Prénom de l'élève :")||'').trim(); if(!n) return;
