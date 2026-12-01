@@ -505,6 +505,10 @@ canvas.miroir{position:absolute;left:0;top:0;pointer-events:none;display:none}
 .an-bas>span[hidden]{display:none}
 .an-go{background:var(--vert)!important;border-color:var(--vert)!important;color:#fff!important}
 .an-go:disabled{opacity:.4}
+.an-tiroir{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap;justify-content:center}
+.an-tiroir[hidden]{display:none}
+.an-tiroir .an-ajout{min-height:clamp(46px,8vh,72px);min-width:clamp(46px,6vw,70px);padding:3px 6px;touch-action:none;font-size:.8rem;gap:2px}
+.an-tiroir .an-ajout svg{height:clamp(24px,4.6vh,42px);width:auto}
 .miroir-actif #anSvg{opacity:0}
 
 /* ===== Droite : les jetons ===== */
@@ -788,11 +792,13 @@ canvas.miroir{position:absolute;left:0;top:0;pointer-events:none;display:none}
   <div class="an-plateau"><svg id="anSvg" viewBox="0 0 1100 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Le plateau"></svg></div>
   <div class="an-resultat" id="anRes" aria-live="polite"></div>
   <div class="an-bas">
+    <div class="an-tiroir" id="anTiroir"></div>
     <span id="anOutils1">
       <button class="outil" id="anTableau" aria-pressed="true">Tableau</button>
       <button class="outil" id="anCasser" aria-pressed="false">Casser</button>
       <button class="outil" id="anGrouper">Grouper par 10</button>
       <button class="outil" id="anRanger">Ranger</button>
+      <button class="outil" id="anEffacer">Tout effacer</button>
     </span>
     <span id="anOutils2" hidden>
       <button class="outil an-go" id="anMontrer" disabled>Montrer la réponse</button>
@@ -4120,9 +4126,47 @@ function anHasard(){
   else{ const a=rnd(31,95), b=rnd(11,a-6); $('#anA').value=a; $('#anB').value=b; }
   anPoser();
 }
+/* ----- le tiroir (1 nombre) : glisser ou toucher pour ajouter ----- */
+const AN_MAXK={u:40,d:30,c:19,m:9};
+function anConstruireTiroir(){
+  const t=$('#anTiroir'); t.innerHTML='';
+  const specs=AN.mode==='cubes'?[{k:'c'},{k:'d'},{k:'u'}]:MONNAIE.map(v=>({v}));
+  specs.forEach(spec=>{
+    const b=document.createElement('button'); b.type='button'; b.className='ajout an-ajout'+(spec.k?' ajout-cube':'');
+    b.setAttribute('aria-label','Ajouter '+(spec.k?'1 '+NOMS[spec.k][0]:spec.v+' €'));
+    b.appendChild(iconeA(spec));
+    if(spec.k){ const sp=document.createElement('span'); sp.textContent=NOMS[spec.k][0]; b.appendChild(sp); }
+    b.addEventListener('pointerdown',ev=>{
+      const r=anSvg.getBoundingClientRect(), vb=anSvg.viewBox.baseVal, k=Math.min(r.width/vb.width,r.height/vb.height)*anEchelle();
+      const w=spec.k?+VB[spec.k].split(' ')[2]:(spec.v>=5?120:64);
+      glisser(ev,iconeA(spec,w*k),(dedans,moved,cx,cy)=>{
+        if(!moved) return anAjouter(spec,null);
+        if(dedans) anAjouter(spec,versSvgDe(anSvg,cx,cy));
+      },anSvg);
+    });
+    t.appendChild(b);
+  });
+}
+function anAjouter(spec,pos){
+  if(AN.busy||AN.nb!==1) return;
+  const it=Object.assign({},spec,{part:null,ordre:1000+AN.items.length});
+  const r=anRang(it), n=AN.items.filter(i=>anRang(i)===r).length;
+  if(AN.mode==='cubes'&&n>=AN_MAXK[r]) return anParle(`Plus de place pour les ${NOMS[r][1]} : groupe-les par 10.`,'info');
+  if(AN.mode==='monnaie'&&AN.items.length>=60) return anParle('Le plateau est plein : échange pour avoir moins de pièces.','info');
+  if(anTotal()+anVal(it)>(AN.mode==='cubes'?9999:9999)) return anParle('On s\u2019arrête à 9 999.','info');
+  const cols0=anCols().length;
+  AN.items.push(it);
+  if(anCols().length!==cols0){ anFond(); }
+  if(AN.tableau||AN.range){ anMaj(500); return; }
+  const s=anEchelle();
+  if(pos){ it.x=Math.max(30,Math.min(1070,pos.x)); it.y=Math.max(80,Math.min(600,pos.y)); }
+  else{ it.x=80+Math.random()*940; it.y=110+Math.random()*460; }
+  anNouveauG(it); bougerVers(it.g,it.x,it.y,0,s,0); anInfo();
+}
 function anMajOutils(){
   const un=AN.nb===1;
-  $('#anS1').hidden=!un; $('#anS2').hidden=un; $('#anOutils1').hidden=!un; $('#anOutils2').hidden=un;
+  $('#anS1').hidden=!un; $('#anS2').hidden=un; $('#anOutils1').hidden=!un; $('#anOutils2').hidden=un; $('#anTiroir').hidden=!un;
+  if($('#anTiroir').dataset.mode!==AN.mode){ anConstruireTiroir(); $('#anTiroir').dataset.mode=AN.mode; }
   $('#anPoser').textContent=un?'Afficher':'Poser les nombres';
   document.querySelectorAll('#anModeOng [data-m]').forEach(b=>{ const on=b.dataset.m===AN.mode; b.classList.toggle('actif',on); b.setAttribute('aria-pressed',on); });
   document.querySelectorAll('#anNbOng [data-n]').forEach(b=>{ const on=+b.dataset.n===AN.nb; b.classList.toggle('actif',on); b.setAttribute('aria-pressed',on); });
@@ -4133,7 +4177,7 @@ function anMajOutils(){
   $('#anMontrer').disabled=!AN.pose;
 }
 function anVider(msg){ AN.tok++; AN.busy=false; AN.items=[]; AN.pose=false; anFond(); $('#anRes').innerHTML=''; anMajOutils(); anMsg(msg||'','info'); }
-function anConsigne(){ return AN.nb===1?'Écris un nombre, puis touche « Afficher ».':'Choisis + ou −, écris le nombre du haut et celui du bas, puis touche « Poser les nombres ».'; }
+function anConsigne(){ return AN.nb===1?'Écris un nombre puis touche « Afficher », ou glisse '+(AN.mode==='cubes'?'des cubes':'des pièces et des billets')+' sur le plateau.':'Choisis + ou −, écris le nombre du haut et celui du bas, puis touche « Poser les nombres ».'; }
 $('#anModeOng').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(!b||b.dataset.m===AN.mode) return; AN.mode=b.dataset.m; anVider(anConsigne()); });
 $('#anNbOng').addEventListener('click',e=>{ const b=e.target.closest('[data-n]'); if(!b||+b.dataset.n===AN.nb) return; AN.nb=+b.dataset.n; anVider(anConsigne()); });
 $('#anOpOng').addEventListener('click',e=>{ const b=e.target.closest('[data-o]'); if(!b) return; AN.op=b.dataset.o; anVider(anConsigne()); });
@@ -4142,6 +4186,7 @@ $('#anHasard').addEventListener('click',anHasard);
 $('#anTableau').addEventListener('click',()=>{ if(AN.busy) return; AN.tableau=!AN.tableau; if(AN.tableau) AN.range=true; anMajOutils(); anFond(); if(!AN.tableau&&!AN.range) anVrac(); anMaj(0); });
 $('#anCasser').addEventListener('click',()=>{ if(AN.busy) return; AN.casser=!AN.casser; anMajOutils(); anMsg(AN.casser?(AN.mode==='cubes'?'Touche une dizaine, une centaine ou un millier pour le casser en 10.':'Touche un billet ou une pièce pour le casser en plus petits.'):'',AN.casser?'info':''); });
 $('#anGrouper').addEventListener('click',anGrouper);
+$('#anEffacer').addEventListener('click',()=>{ if(AN.nb===1) anVider('Le plateau est vide : glisse des '+(AN.mode==='cubes'?'cubes':'pièces et des billets')+', ou écris un nombre.'); });
 $('#anRanger').addEventListener('click',()=>{ if(AN.busy||!AN.items.length) return; AN.range=true; anRanger(); anMontrerTout(1200/AN.vit); anMsg('C’est rangé : des plus grands aux plus petits.','info'); });
 $('#anMontrer').addEventListener('click',anReponse);
 $('#anRejouer').addEventListener('click',()=>{ if(AN.nb===2&&AN.A!=null) anPoser(); });
