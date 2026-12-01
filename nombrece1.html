@@ -4160,7 +4160,8 @@ function anAjouter(spec,pos){
   AN.range=false;
   const s=anEchelle();
   const hw=(AN.mode==='cubes'?{u:10,d:10,c:78,m:100}[r]:(anVal(it)>=5?60:32))*s, hh=(AN.mode==='cubes'?{u:10,d:72,c:78,m:100}[r]:32)*s;
-  const X0=10+hw, X1=1090-hw, Y0=62+hh, Y1=612-hh;
+  const col=AN.tableau?anCols().find(c=>c.k===r):null;
+  const X0=(col?col.x0+24:10)+hw, X1=Math.max(X0,(col?col.x1-24:1090)-hw), Y0=62+hh, Y1=612-hh;
   if(pos){ it.x=Math.max(X0,Math.min(X1,pos.x)); it.y=Math.max(Y0,Math.min(Y1,pos.y)); }
   else{ let best=null; for(let t=0;t<30;t++){ const x=X0+Math.random()*(X1-X0), y=Y0+Math.random()*(Y1-Y0);
       const d=AN.items.filter(i=>i!==it&&i.x!=null).reduce((m,i)=>Math.min(m,Math.hypot(i.x-x,i.y-y)),1e9);
