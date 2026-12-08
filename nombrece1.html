@@ -685,6 +685,13 @@ body.hors-accueil #maisonBas{display:block}
         </div>
         <button class="outil ok-btn" id="aReunir">Réunir les 2 nombres</button>
       </div>
+      <div class="barre-deux" id="aBarreCol" hidden>
+        <span class="etq-deux" id="aColTitre"></span>
+        <button class="outil ok-btn" id="aColEtape">Calculer : étape suivante ▶</button>
+        <button class="outil" id="aColTout">Réponse</button>
+        <button class="outil" id="aColCubes">Avec les cubes</button>
+        <button class="outil" id="aColFermer">Fermer</button>
+      </div>
       <div class="tiroir-a" id="aTiroir"></div>
       <div class="outils">
         <button class="outil" id="aRanger">Ranger</button>
@@ -718,6 +725,13 @@ body.hors-accueil #maisonBas{display:block}
           <button class="outil" id="aMontrerM">Montrer en monnaie</button>
         </div>
         <p id="aRetour" aria-live="polite"></p>
+      </div>
+      <div class="bloc">
+        <label for="aColSaisie" class="etiq">Poser un calcul en colonnes (247 + 168, 503 − 128)</label>
+        <input type="text" id="aColSaisie" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="247 + 168">
+        <div class="boutons-a">
+          <button class="outil ok-btn" id="aColPoser">Poser en colonnes</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2100,6 +2114,114 @@ $('#aMontrerC').addEventListener('click',()=>{
     msgA(`${numeration(cn).replace(/<[^>]+>/g,'')} = ${n.toLocaleString('fr-FR')}`,'info');
   } else { montrerA(n,'cubes'); msgA(`${n.toLocaleString('fr-FR')} en cubes.`,'info'); }
 });
+/* ---------- Poser un calcul en colonnes dans le tableau (m, c, d, u) ----------
+   Addition avec retenues ; soustraction en « cassant » (1 dizaine = 10 unités), comme dans l'atelier.
+   Le calcul se fait colonne par colonne, en commençant par les unités. */
+const COLN=['unités','dizaines','centaines','milliers'], COL1=['unité','dizaine','centaine','millier'];
+const COLK=['u','d','c','m'], COLXA={m:125,c:475,d:800,u:1000}, COLCOUL={m:'#8C63D9',c:'#2E8B47',d:'#C8362B',u:'#2F63D6'};
+const chiffres=n=>String(n).split('').reverse().map(Number);
+function preparerColonnes(a,b,op){
+  const da=chiffres(a), db=chiffres(b), n=Math.max(da.length,db.length);
+  while(da.length<n) da.push(0);
+  const etapes=[]; let st={haut:da.slice(),barre:{},ret:{},res:{},col:-1};
+  const copie=o=>({haut:o.haut.slice(),barre:{...o.barre},ret:{...o.ret},res:{...o.res},col:o.col});
+  if(op==='+'){
+    let r=0;
+    for(let i=0;i<n;i++){
+      const x=da[i], y=db[i]||0, t=x+y+r, ch=(r?`${r} + `:'')+`${x}`+(i<db.length?` + ${y}`:''), nv=Math.floor(t/10);
+      st=copie(st); st.col=i; st.res[i]=t%10; if(nv) st.ret[i+1]=nv;
+      let m=`${COLN[i][0].toUpperCase()+COLN[i].slice(1)} : ${ch} = ${t}.`;
+      m+= nv ? (i+1<4?` J'écris ${t%10} et je retiens ${nv} ${COL1[i+1]}.`:` J'écris ${t}.`) : ` J'écris ${t}.`;
+      if(nv&&i+1>=4){ st.res[i]=t; }
+      etapes.push({st,m}); r=nv;
+    }
+    if(r&&n<4){ st=copie(st); st.col=n; st.res[n]=r; etapes.push({st,m:`${COLN[n][0].toUpperCase()+COLN[n].slice(1)} : il reste la retenue, j'écris ${r}.`}); }
+  } else {
+    const h=da.slice();
+    for(let i=0;i<n;i++){
+      const y=db[i]||0; st=copie(st); st.col=i; let m='';
+      const Nom=COLN[i][0].toUpperCase()+COLN[i].slice(1);
+      if(h[i]<y){
+        let j=i+1; while(j<n&&h[j]===0) j++;
+        h[j]--; st.barre[j]=h[j];
+        for(let k=j-1;k>i;k--){ h[k]=9; st.barre[k]=9; }
+        h[i]+=10; st.barre[i]=h[i];
+        const casse=[]; for(let k=j;k>i;k--) casse.push(`1 ${COL1[k]} en 10 ${COLN[k-1]}`);
+        m=`${Nom} : ${h[i]-10} − ${y}, je ne peux pas. Je casse ${casse.join(', puis ')} : j'ai maintenant ${h[i]} ${COLN[i]}. `;
+      } else m=`${Nom} : `;
+      st.res[i]=h[i]-y; st.haut=h.slice();
+      if(i>=db.length) m+= h[i] ? `il reste ${h[i]}, j'écris ${h[i]}.` : `il ne reste rien.`;
+      else m+=`${h[i]} − ${y} = ${h[i]-y}. J'écris ${h[i]-y}.`;
+      etapes.push({st,m});
+    }
+  }
+  // les zéros inutiles à gauche du résultat ne s'écrivent pas
+  const fin=etapes[etapes.length-1].st, res=op==='+'?a+b:a-b;
+  let k=Math.max(...Object.keys(fin.res).map(Number)); const vides=[];
+  while(k>0&&fin.res[k]===0){ vides.push(k); k--; }
+  if(vides.length){ const st2=copie(fin); vides.forEach(v=>delete st2.res[v]); st2.col=-1; etapes.push({st:st2,m:`On n'écrit pas les 0 devant le nombre : le résultat est ${res}.`}); }
+  return {a,b,op,n,da,db,etapes,res,i:-1};
+}
+function dessinerColonnes(){
+  const C=A.col; if(!C) return;
+  const g=el('g',{class:'calcul-colonnes'},asvg);
+  el('rect',{x:0,y:0,width:1100,height:620,fill:'#FFFFFF'},g);
+  [250,700,900].forEach(x=>el('line',{x1:x,y1:10,x2:x,y2:610,class:'sep'},g));
+  [['milliers',125,'r-m'],['centaines',475,'r-c'],['dizaines',800,'r-d'],['unités',1000,'r-u']].forEach(([t,x,c])=>{ el('text',{x,y:40,class:'titre-col '+c+'-svg'},g).textContent=t; });
+  const st=C.i>=0?C.etapes[C.i].st:{haut:C.da,barre:{},ret:{},res:{},col:-1};
+  const X={m:[6,238],c:[256,438],d:[706,188],u:[906,188]};
+  if(st.col>=0){ const [xm,wm]=X[COLK[st.col]]; el('rect',{x:xm,y:62,width:wm,height:540,rx:14,fill:'rgba(232,89,12,.08)',stroke:'#E8590C','stroke-width':4},g); }
+  const txt=(x,y,t,taille,coul,extra)=>{ const e=el('text',{x,y,'text-anchor':'middle',style:`font-size:${taille}px;font-weight:800;fill:${coul}`,...(extra||{})},g); e.textContent=t; return e; };
+  // 1re ligne : le premier nombre (chiffres barrés s'ils ont été cassés)
+  C.da.forEach((d,i)=>{ const k=COLK[i], x=COLXA[k];
+    txt(x,250,d,120,COLCOUL[k]);
+    if(i in st.barre){ el('line',{x1:x-48,y1:225,x2:x+48,y2:175,stroke:'#E8590C','stroke-width':8,'stroke-linecap':'round'},g); txt(x,138,st.barre[i],52,'#E8590C'); }
+    if(i in st.ret) {}
+  });
+  Object.keys(st.ret).forEach(i=>{ const k=COLK[i]; if(k) txt(COLXA[k],138,st.ret[i],52,'#E8590C'); });
+  // 2e ligne : le signe et le second nombre
+  C.db.forEach((d,i)=>{ const k=COLK[i]; txt(COLXA[k],395,d,120,COLCOUL[k]); });
+  txt(44,395,C.op==='+'?'+':'−',110,'#1D2B4F');
+  el('line',{x1:20,y1:428,x2:1080,y2:428,stroke:'#1D2B4F','stroke-width':8,'stroke-linecap':'round'},g);
+  // 3e ligne : le résultat, écrit au fur et à mesure
+  Object.keys(st.res).forEach(i=>{ const k=COLK[i]; if(k) txt(COLXA[k],560,st.res[i],120,COLCOUL[k]); });
+  if(C.i<0) txt(550,560,'?',110,'#E8590C');
+}
+function majBarreCol(){
+  const C=A.col; $('#aBarreCol').hidden=!C; if(!C) return;
+  $('#aColTitre').textContent=`${C.a} ${C.op==='+'?'+':'−'} ${C.b}`;
+  const fini=C.i>=C.etapes.length-1;
+  $('#aColEtape').disabled=fini; $('#aColTout').disabled=fini;
+  $('#aColEtape').textContent=C.i<0?'Calculer : commencer par les unités ▶':'Étape suivante ▶';
+}
+const _dessinerAtelierBase=dessinerAtelier;
+dessinerAtelier=function(){ _dessinerAtelierBase(); if(A.col){ dessinerColonnes(); } majBarreCol(); if(typeof appliquerMiroir==='function') requestAnimationFrame(()=>appliquerMiroir()); };
+function finColonnes(C){ const m=`${C.a} ${C.op==='+'?'+':'−'} ${C.b} = ${C.res}`; msgA(m,'bien'); dire(`${C.a} ${C.op==='+'?'plus':'moins'} ${C.b} égale ${C.res}`); }
+$('#aColPoser').addEventListener('click',()=>{
+  if(A.busy) return;
+  const t=$('#aColSaisie').value.replace(/[\s\u202f\u00a0.]/g,'');
+  const m=t.match(/^(\d{1,4})([+\-−–])(\d{1,4})$/);
+  if(!m){ msgA('Écris un calcul comme 247 + 168 ou 503 − 128.','mal'); return; }
+  const a=+m[1], b=+m[3], op=m[2]==='+'?'+':'-';
+  if(op==='+'&&a+b>9999){ msgA('Le résultat doit rester jusqu\'à 9 999.','mal'); return; }
+  if(op==='-'&&a<b){ msgA('Pour soustraire, le premier nombre doit être le plus grand.','mal'); return; }
+  if(A.entourer) $('#aEntourer').click(); if(A.casser) $('#aCasser').click();
+  if(A.mode!=='cubes') changerMode('cubes',false);
+  A.col=preparerColonnes(a,b,op); dessinerAtelier();
+  const q='Les élèves cherchent sur leur ardoise, puis on calcule ensemble en commençant par les unités.';
+  msgA(q,'info'); dire(`${a} ${op==='+'?'plus':'moins'} ${b}`);
+});
+// toucher un autre outil de l'atelier referme le calcul posé
+['#atelier .outils','#aTiroir','#aOngCubes','#aOngMon','#aMontrerC','#aMontrerM','#aVerifier'].forEach(q=>{ const e=document.querySelector(q); if(e) e.addEventListener('click',ev=>{ if(A.col&&ev.target.closest('button,g')){ A.col=null; majBarreCol(); } },true); });
+$('#aColSaisie').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#aColPoser').click(); } });
+$('#aColEtape').addEventListener('click',()=>{
+  const C=A.col; if(!C||C.i>=C.etapes.length-1) return;
+  C.i++; dessinerAtelier(); const m=C.etapes[C.i].m; msgA(m,'info'); dire(m.replace(/−/g,' moins ').replace(/\+/g,' plus '));
+  if(C.i===C.etapes.length-1) setTimeout(()=>{ if(A.col===C) finColonnes(C); },2600);
+});
+$('#aColTout').addEventListener('click',()=>{ const C=A.col; if(!C) return; C.i=C.etapes.length-1; dessinerAtelier(); finColonnes(C); });
+$('#aColFermer').addEventListener('click',()=>{ A.col=null; dessinerAtelier(); msgA('',''); });
+$('#aColCubes').addEventListener('click',()=>{ const C=A.col; if(!C) return; A.col=null; $('#aSaisie').value=`${C.a} ${C.op==='+'?'+':'−'} ${C.b}`; dessinerAtelier(); $('#aMontrerC').click(); });
 $('#aMontrerM').addEventListener('click',()=>{ const n=saisieA(); if(n===null) return; montrerA(n,'monnaie'); msgA(`${n.toLocaleString('fr-FR')} € en monnaie.`,'info'); });
 $('#aSaisie').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#aVerifier').click(); } });
 $('#aOngCubes').addEventListener('click',()=>{ if(A.busy) return; if(A.mode!=='cubes') changerMode('cubes',true); });
