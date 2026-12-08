@@ -2507,7 +2507,7 @@ function lireCalcul(t){
 function strategies(op){
   const {a,b,plus}=op, u=b%10, B=b+(10-u)%10, L=[];
   L.push({id:'sauts',nom:plus?'Sauts : unités, puis dizaines':'Sauts en arrière : unités, puis dizaines'});
-  if(u>=6 && b>10-u-1 && (plus?a-(B-b)>=0&&a+B<=100:B<=a&&a+(B-b)<=100)) L.push({id:'comp',nom:plus?`Compenser : −${B-b} puis +${B}`:`Compenser : +${B-b} puis −${B}`});
+  if(u>=6 && b>10-u-1 && (plus?a-(B-b)>=0&&a+B<=100:B<=a&&a+(B-b)<=100)) L.push({id:'comp',nom:plus?`Compenser : +${b} = +${B} − ${B-b}`:`Compenser : −${b} = −${B} + ${B-b}`});
   if(plus && a>=10 && b>=10) L.push({id:'split',nom:'Unités et dizaines séparées',seul:'chiffres'});
   if(!plus && b>0) L.push({id:'ecart',nom:`Chercher l'écart : de ${b} à ${a}`});
   let def='sauts';
