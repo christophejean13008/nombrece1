@@ -725,7 +725,6 @@ body.hors-accueil #maisonBas{display:block}
         <label for="aSaisie" class="etiq">Écris un nombre (345, 3d 8u…) ou un calcul (247 + 168)</label>
         <input type="text" id="aSaisie" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="345, 3d 8u, 23 + 15, 45 − 18…">
         <div class="boutons-a">
-          <button class="outil" id="aVerifier">Vérifier</button>
           <span class="etiq montrer-l">Montrer :</span>
           <button class="outil" id="aMontrerC">en cubes</button>
           <button class="outil" id="aMontrerM">en monnaie</button>
@@ -1745,7 +1744,7 @@ function ajouterA(spec,pos){
   if(A.busy) return;
   if(A.items.length>=100) return msgA('Le plateau est plein.','info');
   if(totalA()+valItem(spec)>MAXA) return msgA('On s\'arrête à 9 999.','info');
-  const part = pos ? partDe(pos.y) : (A.split&&A.mode==='cubes' ? (A.partActive||'a') : null);
+  const part = pos ? partDe(pos.y) : (A.split ? (A.partActive||'a') : null);
   if(part) A.partActive=part;
   const n=A.items.filter(i=>spec.k&&i.k===spec.k&&(i.part||null)===part).length;
   if(spec.k && n>=capa(spec.k,part)) return msgA(`Plus de place pour les ${NOMS[spec.k][1]} (${capa(spec.k,part)} au plus). Fais des échanges.`,'info');
@@ -1772,8 +1771,7 @@ function montrerA(n,mode){
 function changerMode(mode,transformer){
   const n=totalA();
   A.mode=mode;
-  if(mode!=='cubes'&&A.split) basculerDeux(false,true);
-  $('#aDeuxBtn').hidden=mode!=='cubes';
+  if(A.split) basculerDeux(false,true);
   $('#aOngCubes').classList.toggle('actif',mode==='cubes'); $('#aOngMon').classList.toggle('actif',mode==='monnaie');
   $('#aOngCubes').setAttribute('aria-pressed',mode==='cubes'); $('#aOngMon').setAttribute('aria-pressed',mode==='monnaie');
   $('#aTableauBtn').hidden=mode!=='cubes';
@@ -1813,13 +1811,25 @@ function slotA(spec,i,part,total){
   if(spec.k==='u') return posDe(i,total==null?i+1:total,{x1:952,x2:1050,y0:118,dy:92,d:22});
   return null;
 }
-const partDe=y=>A.split&&A.mode==='cubes' ? (y<337?'a':'b') : null;
-const partsA=()=>A.split&&A.mode==='cubes'?['a','b']:[null];
+const partDe=y=>A.split ? (y<337?'a':'b') : null;
+const partsA=()=>A.split?['a','b']:[null];
 function calculerRangement(){
   if(A.mode==='cubes'){
     if(A.split) A.items.forEach(i=>{ if(!i.part) i.part=partDe(i.y||0); });
     const out=[];
     ['m','c','d','u'].forEach(k=>partsA().forEach(pt=>{ { const lot=A.items.filter(i=>i.k===k&&(i.part||null)===pt).sort(k==='u'?triUnites:(a,b)=>(a.y-b.y)||(a.x-b.x)); lot.forEach((it,i)=>{ Object.assign(it,slotA(it,i,pt,lot.length)); if(k==='u') it.si=i; out.push(it); }); } }));
+    A.items=out;
+  } else if(A.split){
+    // monnaie en 2 parties : le nombre du haut au-dessus du trait, celui du bas en dessous
+    A.items.forEach(i=>{ if(!i.part) i.part=partDe(i.y||0); });
+    const out=[];
+    [['a',44,318],['b',378,604]].forEach(([pt,yh,yb])=>{
+      const tri=A.items.filter(i=>i.part===pt).sort((a,b)=>b.v-a.v), b=tri.filter(i=>i.v>=5), c=tri.filter(i=>i.v<5);
+      b.forEach((it,i)=>{ it.x=200+(i%6)*140; it.y=Math.min(yb-14,yh+Math.floor(i/6)*72); });
+      const y0=b.length?yh+Math.ceil(b.length/6)*72-6:yh-4;
+      c.forEach((it,j)=>{ it.x=170+(j%12)*74; it.y=Math.min(yb-6,y0+Math.floor(j/12)*68); });
+      out.push(...tri);
+    });
     A.items=out;
   } else {
     const tri=A.items.slice().sort((a,b)=>b.v-a.v), b=tri.filter(i=>i.v>=5), c=tri.filter(i=>i.v<5);
@@ -1925,7 +1935,7 @@ async function casserA(it){
     await pause(1200);
     neufs.forEach(n=>n.part=it.part||null);
     it.g.remove(); A.items.splice(A.items.indexOf(it),1); A.items.push(...neufs);
-    if(A.mode==='cubes'&&A.tableau){ await animerRanger(); if(A.split&&A.op==='-'){ activerCasser(false); cacherAlerte(); const m='Touche à nouveau « Enlever le nombre du bas ».'; msgA(m,'info'); dire(m); } }
+    if((A.mode==='cubes'&&A.tableau)||A.split){ await animerRanger(); if(A.split&&A.op==='-'&&A.mode==='cubes'){ activerCasser(false); cacherAlerte(); const m='Touche à nouveau « Enlever le nombre du bas ».'; msgA(m,'info'); dire(m); } }
     else {
       neufs.forEach((s,j)=>{
         if(bas){ const n=neufs.length; Object.assign(s,bornerA(s,it.x+((j%5)-2)*(bas==='u'?30:bas==='d'?24:60),it.y+(Math.floor(j/5)-.5)*(bas==='u'?30:bas==='d'?160:150))); }
@@ -1969,6 +1979,13 @@ function dessinerAtelier(){
       });
     }
     [['milliers',125,'r-m'],['centaines',475,'r-c'],['dizaines',800,'r-d'],['unités',1000,'r-u']].forEach(([t,x,c])=>{ el('text',{x,y:40,class:'titre-col '+c+'-svg'},f).textContent=t; });
+  }
+  if(A.mode!=='cubes' && A.split){
+    const f=el('g',{},asvg);
+    const za=A.partActive==='b'?{y:340,h:276}:{y:6,h:328};
+    el('rect',{x:4,y:za.y,width:VBW-8,height:za.h,rx:12,class:'zone-active'},f);
+    el('line',{x1:6,y1:337,x2:VBW-6,y2:337,class:'ligne-addition'},f); el('text',{x:24,y:385,class:'signe-plus'},f).textContent=A.op==='-'?'−':'+';
+    if(!A.cache) ['a','b'].forEach(pt=>{ const t=sommePart(pt); if(t) el('text',{x:16,y:pt==='a'?110:440,class:'nombre-part'},f).textContent=t+' €'; });
   }
   const couche=el('g',{id:'aCouche'},asvg);
   if(!A.items.length) el('text',{x:VBW/2,y:320,class:'vide-txt'},couche).textContent = A.mode==='cubes'?'Fais glisser ici les cubes.':'Fais glisser ici les pièces et les billets.';
@@ -2085,13 +2102,6 @@ function saisieA(){
   if(n>MAXA){ msgA('Choisis un nombre jusqu\'à 9 999.','mal'); return null; }
   return n;
 }
-$('#aVerifier').addEventListener('click',()=>{
-  const n=saisieA(); if(n===null) return;
-  let tot=totalA();
-  if(A.split&&A.mode==='cubes'&&!A.addition){ const a=sommePart('a'), b=sommePart('b'); tot=A.op==='-'?a-b:a+b; }
-  if(n===tot){ const m=`Oui ! Il y a bien ${lettresN(tot)}.`; msgA(m,'bien'); dire(m); }
-  else { const m='Ce n\'est pas ça. Recompte en commençant par les plus grands.'; msgA(m,'mal'); dire(m); }
-});
 $('#aMontrerC').addEventListener('click',()=>{
   const n=saisieA(); if(n===null) return; const cn=A.comptesSaisis;
   if(A.busy) return;
@@ -2214,7 +2224,7 @@ $('#aColPoser').addEventListener('click',()=>{
   msgA('',''); colMsg(q); dire(`${a} ${op==='+'?'plus':'moins'} ${b}`);
 });
 // toucher un autre outil de l'atelier referme le calcul posé
-['#atelier .outils','#aTiroir','#aOngCubes','#aOngMon','#aMontrerC','#aMontrerM','#aVerifier'].forEach(q=>{ const e=document.querySelector(q); if(e) e.addEventListener('click',ev=>{ if(A.col&&ev.target.closest('button,g')){ A.col=null; majBarreCol(); } },true); });
+['#atelier .outils','#aTiroir','#aOngCubes','#aOngMon','#aMontrerC','#aMontrerM'].forEach(q=>{ const e=document.querySelector(q); if(e) e.addEventListener('click',ev=>{ if(A.col&&ev.target.closest('button,g')){ A.col=null; majBarreCol(); } },true); });
 $('#aColEtape').addEventListener('click',()=>{
   const C=A.col; if(!C||C.i>=C.etapes.length-1) return;
   C.i++; dessinerAtelier(); const m=C.etapes[C.i].m; colMsg(m); dire(m.replace(/−/g,' moins ').replace(/\+/g,' plus '));
@@ -2223,8 +2233,21 @@ $('#aColEtape').addEventListener('click',()=>{
 $('#aColTout').addEventListener('click',()=>{ const C=A.col; if(!C) return; C.i=C.etapes.length-1; dessinerAtelier(); finColonnes(C); });
 $('#aColFermer').addEventListener('click',()=>{ A.col=null; dessinerAtelier(); msgA('',''); });
 $('#aColCubes').addEventListener('click',()=>{ const C=A.col; if(!C) return; A.col=null; $('#aSaisie').value=`${C.a} ${C.op==='+'?'+':'−'} ${C.b}`; dessinerAtelier(); $('#aMontrerC').click(); });
-$('#aMontrerM').addEventListener('click',()=>{ const n=saisieA(); if(n===null) return; montrerA(n,'monnaie'); msgA(`${n.toLocaleString('fr-FR')} € en monnaie.`,'info'); });
-$('#aSaisie').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#aVerifier').click(); } });
+$('#aMontrerM').addEventListener('click',()=>{ const n=saisieA(); if(n===null) return;
+  if(A.addition){
+    if(A.busy) return;
+    const [ra,rb]=A.addition, op=A.addition.op||'+';
+    if(A.mode!=='monnaie') changerMode('monnaie',false);
+    if(!A.split) basculerDeux(true,true);
+    choisirOp(op,true); cacherAlerte(); A.sousInit=null;
+    A.items=[];
+    [['a',ra.n],['b',rb.n]].forEach(([pt,v])=>decomposer(v,MONNAIE).forEach(x=>A.items.push({v:x,part:pt})));
+    rangerA();
+    msgA(op==='-'?`${ra.n} € − ${rb.n} € : touche « Enlever le nombre du bas ».`:`${ra.n} € + ${rb.n} € : touche « Réunir les 2 nombres ».`,'info');
+    return;
+  }
+  montrerA(n,'monnaie'); msgA(`${n.toLocaleString('fr-FR')} € en monnaie.`,'info'); });
+$('#aSaisie').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $(A.mode==='monnaie'?'#aMontrerM':'#aMontrerC').click(); } });
 $('#aOngCubes').addEventListener('click',()=>{ if(A.busy) return; if(A.mode!=='cubes') changerMode('cubes',true); });
 $('#aOngMon').addEventListener('click',()=>{ if(A.busy) return; if(A.mode!=='monnaie') changerMode('monnaie',true); });
 $('#aRanger').addEventListener('click',async()=>{ if(A.busy) return; A.busy=true; try{ await animerRanger(); } finally { A.busy=false; dessinerAtelier(); } });
@@ -2337,8 +2360,8 @@ function peintFin(){
 }
 function evaluerSel(sel){
   if(!sel.length) return {ok:false,info:A.mode==='cubes'?'Rien n\'est entouré.':'Aucune pièce entourée.'};
+  if(A.split&&new Set(sel.map(i=>i.part||null)).size>1) return {ok:false,info:'Entoure dans une seule partie (en haut ou en bas).'};
   if(A.mode==='cubes'){
-    if(new Set(sel.map(i=>i.part||null)).size>1) return {ok:false,info:'Entoure dans une seule partie (en haut ou en bas).'};
     const kinds=[...new Set(sel.map(i=>i.k))];
     if(kinds.length>1) return {ok:false,info:'Tu as entouré des objets différents. Entoure seulement des objets pareils.'};
     const k=kinds[0], n=sel.length, nom=`${n} ${n>1?NOMS[k][1]:NOMS[k][0]}`;
@@ -2402,7 +2425,7 @@ function basculerDeux(etat,silencieux){
 }
 function majBarreDeux(){
   const b=$('#aBarreDeux'); if(!b) return;
-  const on=!!(A.split&&A.mode==='cubes'); b.hidden=!on; if(!on) return;
+  const on=!!A.split; b.hidden=!on; if(!on) return;
   const h=A.partActive!=='b';
   $('#aPartA').classList.toggle('actif',h); $('#aPartA').setAttribute('aria-pressed',h);
   $('#aPartB').classList.toggle('actif',!h); $('#aPartB').setAttribute('aria-pressed',!h);
@@ -2432,18 +2455,18 @@ $('#aOpPlus').addEventListener('click',()=>{ if(!A.busy) choisirOp('+'); });
 $('#aOpMoins').addEventListener('click',()=>{ if(!A.busy) choisirOp('-'); });
 /* toucher le haut ou le bas du plateau choisit aussi la partie */
 asvg.addEventListener('pointerdown',ev=>{
-  if(!A.split||A.mode!=='cubes'||A.entourer||A.busy) return;
+  if(!A.split||A.entourer||A.busy) return;
   if(ev.target.closest && ev.target.closest('.retirable')) return;
   const p=versSvgDe(asvg,ev.clientX,ev.clientY); const pt=partDe(p.y);
   if(pt && pt!==A.partActive) choisirPart(pt);
 });
-$('#aDeuxBtn').addEventListener('click',()=>{ if(A.busy||A.mode!=='cubes') return; basculerDeux(!A.split); });
-$('#aReunir').addEventListener('click',()=>{ if(A.op==='-') enleverBas(); else reunirDeux(); });
+$('#aDeuxBtn').addEventListener('click',()=>{ if(A.busy) return; basculerDeux(!A.split); });
+$('#aReunir').addEventListener('click',()=>{ if(A.op==='-') (A.mode==='cubes'?enleverBas():enleverBasMon()); else reunirDeux(); });
 async function reunirDeux(){
   if(A.busy||!A.split) return;
   const a=sommePart('a'), b=sommePart('b');
   if(!a||!b){ const m=!a?'Il manque le nombre du haut : choisis « Haut » puis touche les cubes.':'Il manque le nombre du bas : choisis « Bas » puis touche les cubes.'; msgA(m,'info'); dire(m); return; }
-  const ca=comptesPart('a'), cb=comptesPart('b'), trop=['d','c','m'].find(k=>ca[k]+cb[k]>CAPA[k]);
+  const ca=comptesPart('a'), cb=comptesPart('b'), trop=A.mode==='cubes'&&['d','c','m'].find(k=>ca[k]+cb[k]>CAPA[k]);
   if(trop){ const m=`Il y aurait trop de ${NOMS[trop][1]} sur le plateau : entoure d'abord 10 ${NOMS[trop][1]} pour les échanger.`; msgA(m,'info'); dire(m); return; }
   A.busy=true;
   try{
@@ -2452,6 +2475,7 @@ async function reunirDeux(){
     A.split=false; A.items.forEach(it=>it.part=null); basculerDeuxUI(false);
     await pause(600);
     await animerRanger(2200);
+    if(A.mode!=='cubes'){ const f='Compte maintenant combien il y a en tout. Tu peux entourer des pièces ou des billets pour les échanger.'; msgA(f,'info'); dire(f); return; }
     const cnt={}; ['m','c','d','u'].forEach(k=>cnt[k]=A.items.filter(i=>i.k===k).length);
     const plein=['u','d','c'].find(k=>cnt[k]>=10);
     const fin = plein ? `Il y a ${cnt[plein]} ${NOMS[plein][1]} : entoure 10 ${NOMS[plein][1]} pour faire 1 ${NOMS[{u:'d',d:'c',c:'m'}[plein]][0]}.` : 'Compte maintenant combien il y a en tout.';
@@ -2510,6 +2534,46 @@ async function enleverBas(){
     await pause(600); await animerRanger(1800);
     const d0=A.sousInit||{a,b}; A.sousInit=null;
     const m=`${d0.a} moins ${d0.b}, il reste ${reste}.`; msgA(`${d0.a} − ${d0.b} = ${reste}`,'bien'); dire(m);
+  } finally { A.busy=false; dessinerAtelier(); }
+}
+async function enleverBasMon(){
+  if(A.busy||!A.split) return;
+  const a=sommePart('a'), b=sommePart('b');
+  if(!a){ const m='Il manque le nombre du haut : choisis « Haut » puis touche les pièces et les billets.'; msgA(m,'info'); dire(m); return; }
+  if(!b){ const m='Il manque le nombre à enlever : choisis « Bas » puis touche les pièces et les billets.'; msgA(m,'info'); dire(m); return; }
+  if(a<b){ const m=`On ne peut pas enlever ${b} € à ${a} € : le nombre du haut est plus petit.`; msgA(m,'mal'); dire(m); return; }
+  A.busy=true; activerCasser(false); cacherAlerte();
+  try{
+    for(let tour=0;tour<60;tour++){
+      const bas=A.items.filter(i=>i.part==='b').sort((x,y)=>y.v-x.v); if(!bas.length) break;
+      // 1. on enlève les pièces et billets pareils, en haut et en bas
+      const paires=[]; const pris=new Set();
+      bas.forEach(it=>{ const c=A.items.find(h=>h.part==='a'&&h.v===it.v&&!pris.has(h)); if(c){ pris.add(c); paires.push([it,c]); } });
+      if(paires.length){
+        const m=`On enlève ${paires.map(p=>p[0].v+' €').join(' + ')}.`; msgA(m,'bien'); dire(m.replace(/\+/g,'et'));
+        paires.forEach(([x,y])=>{ x.g&&x.g.classList.add('selec'); y.g&&y.g.classList.add('selec'); });
+        await pause(800);
+        paires.forEach(([x,y])=>{ transit(x.g,1400); posStyle(x.g,y.x,y.y); });
+        await pause(1500);
+        paires.forEach(([x,y])=>{ [x,y].forEach(i=>{ transit(i.g,800); i.g.style.opacity=0; }); });
+        await pause(900);
+        const out=new Set(paires.flat()); out.forEach(i=>i.g&&i.g.remove());
+        A.items=A.items.filter(i=>!out.has(i));
+        await animerRanger(900);
+        continue;
+      }
+      // 2. plus rien de pareil : on casse un billet du haut (ou, s'il n'y a que des petites pièces en haut, celui du bas)
+      const v=bas[0].v, haut=A.items.filter(i=>i.part==='a').sort((x,y)=>x.v-y.v);
+      const gros=haut.find(h=>h.v>v), cible=gros||bas[0];
+      const m=gros?`Il n'y a pas de ${v} € en haut : on casse ${gros.v} € pour avoir la monnaie.`:`En haut, il n'y a que des petites pièces : on casse les ${v} € du bas.`;
+      msgA(m,'info'); dire(m); await pause(1600);
+      A.busy=false; await casserA(cible); A.busy=true;
+    }
+    const reste=sommePart('a');
+    asvg.querySelectorAll('.ligne-addition,.signe-plus,.zone-active').forEach(l=>{ l.style.transition='opacity 1.2s'; l.style.opacity=0; });
+    A.split=false; A.items.forEach(it=>it.part=null); basculerDeuxUI(false);
+    await pause(600); await animerRanger(1500);
+    msgA(`${a} € − ${b} € = ${reste} €`,'bien'); dire(`${a} euros moins ${b} euros, il reste ${reste} euros.`);
   } finally { A.busy=false; dessinerAtelier(); }
 }
 function sommePart(pt){ return A.items.filter(i=>(i.part||null)===pt).reduce((s,i)=>s+valItem(i),0); }
