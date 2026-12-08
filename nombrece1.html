@@ -238,6 +238,7 @@ th,td{border-bottom:1px solid var(--trait);padding:6px 8px;text-align:left}
 .ligne-addition{stroke:#E8590C;stroke-width:4;stroke-dasharray:14 10}
 .signe-plus{font-size:44px;font-weight:700;fill:#E8590C;text-anchor:middle}
 .lasso.mauvais{stroke:#C23A4E}
+.trace-doigt{fill:rgba(232,89,12,.08);stroke:#E8590C;stroke-width:4;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 .lasso.ok-lasso{stroke:#1F8A52}
 #aEntourer.enfonce{background:var(--bleu);color:#fff}
 .r-m{color:#8C63D9} .r-c{color:#2E8B47} .r-d{color:#C8362B} .r-u{color:#2F63D6}
@@ -2126,7 +2127,7 @@ function lireNumeration(s){
 }
 
 /* ---- Entourer pour échanger ----
-   Plus besoin de fermer une boucle : l'élève touche les objets un par un, ou passe le doigt dessus.
+   L'élève peut faire le tour des objets avec le doigt (tout ce qui est dedans est pris), ou les toucher un par un, ou passer le doigt dessus.
    Le contour orange se dessine tout seul autour de ce qui est choisi. Retoucher un objet le retire. */
 let peint=null;
 A.selSet=new Set();
@@ -2171,11 +2172,14 @@ function peindre(p){
   if(peint.mode==='retirer') A.selSet.delete(it); else A.selSet.add(it);
   majSelection(false);
 }
-asvg.addEventListener('pointerdown',ev=>{
+// écouté sur tout le plateau (pas seulement le dessin) : l'élève peut commencer son tour juste à côté des objets, même au bord
+asvg.parentNode.addEventListener('pointerdown',ev=>{
   if(!A.entourer||A.busy) return;
+  if(ev.target.closest&&ev.target.closest('button,input,label')) return;
   ev.preventDefault();
   const p=versSvgDe(asvg,ev.clientX,ev.clientY), it0=itemSous(p);
-  peint={mode:(it0&&A.selSet.has(it0))?'retirer':'ajouter',vus:new Set(),der:p};
+  peint={mode:(it0&&A.selSet.has(it0))?'retirer':'ajouter',vus:new Set(),der:p,pts:[[p.x,p.y]],trace:el('path',{class:'trace-doigt',d:`M${p.x},${p.y}`},asvg)};
+  try{ asvg.parentNode.setPointerCapture(ev.pointerId); }catch(e){}
   peindre(p);
   window.addEventListener('pointermove',peintBouge);
   window.addEventListener('pointerup',peintFin);
@@ -2186,12 +2190,26 @@ function peintBouge(ev){
   const p=versSvgDe(asvg,ev.clientX,ev.clientY), d=peint.der, n=Math.max(1,Math.ceil(Math.hypot(p.x-d.x,p.y-d.y)/8));
   for(let i=1;i<=n;i++) peindre({x:d.x+(p.x-d.x)*i/n,y:d.y+(p.y-d.y)*i/n});   // aucun objet sauté, même si le doigt va vite
   peint.der=p;
+  // on garde le tracé du doigt : s'il fait le tour d'objets, tout ce qui est dedans sera pris
+  peint.pts.push([p.x,p.y]);
+  if(peint.trace) peint.trace.setAttribute('d','M'+peint.pts.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' L'));
 }
 function peintFin(){
   window.removeEventListener('pointermove',peintBouge);
   window.removeEventListener('pointerup',peintFin);
   window.removeEventListener('pointercancel',peintFin);
-  if(!peint) return; peint=null;
+  if(!peint) return;
+  const P=peint; peint=null;
+  if(P.trace) P.trace.remove();
+  // le doigt a fait le tour : on prend tous les objets à l'intérieur du tracé (refermé automatiquement)
+  const pts=P.pts;
+  if(pts.length>=6){
+    let aire=0; for(let i=0;i<pts.length;i++){ const a=pts[i], b=pts[(i+1)%pts.length]; aire+=a[0]*b[1]-b[0]*a[1]; }
+    if(Math.abs(aire)/2>2500){
+      const dedans=(x,y)=>{ let c=false; for(let i=0,j=pts.length-1;i<pts.length;j=i++){ const [xi,yi]=pts[i],[xj,yj]=pts[j]; if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi) c=!c; } return c; };
+      A.items.forEach(it=>{ if(dedans(it.x,it.y)){ if(P.mode==='retirer') A.selSet.delete(it); else A.selSet.add(it); } });
+    }
+  }
   majSelection(true);
 }
 function evaluerSel(sel){
@@ -2247,7 +2265,7 @@ $('#aEntourer').addEventListener('click',()=>{
   A.entourer=!A.entourer; if(A.entourer&&A.casser){ A.casser=false; $('#aCasser').setAttribute('aria-pressed',false); $('#aCasser').classList.remove('enfonce'); }
   if(!A.entourer) fermerSel(true);
   $('#aEntourer').setAttribute('aria-pressed',A.entourer); $('#aEntourer').classList.toggle('enfonce',A.entourer);
-  msgA(A.entourer?(A.mode==='cubes'?'Touche 10 cubes pareils (ou passe le doigt dessus) : ils s\'entourent tout seuls.':'Touche les pièces ou les billets à échanger : ils s\'entourent tout seuls.'):'',A.entourer?'info':'');
+  msgA(A.entourer?(A.mode==='cubes'?'Fais le tour de 10 cubes pareils avec le doigt (ou touche-les un par un).':'Fais le tour des pièces ou des billets à échanger avec le doigt (ou touche-les un par un).'):'',A.entourer?'info':'');
 });
 
 function basculerDeux(etat,silencieux){
